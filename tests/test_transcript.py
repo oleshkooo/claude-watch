@@ -12,7 +12,7 @@ class ScriptedModel:
         self.passes = iter(passes)
 
     def transcribe(self, audio, **options):
-        lines = [SimpleNamespace(start=start, end=end, text=text) for start, end, text in next(self.passes)]
+        lines = [SimpleNamespace(start=start, end=end, text=text, avg_logprob=-0.1) for start, end, text in next(self.passes)]
         return iter(lines), SimpleNamespace(language="uk", language_probability=0.99)
 
 
@@ -40,3 +40,9 @@ def test_leaves_a_silent_pause_alone(monkeypatch):
     result = transcribe(Path("video.mp4"), "any", None)
 
     assert [line.text for line in result.segments] == ["one", "two"]
+
+
+def test_writes_nothing_when_the_sound_holds_less_than_a_second_of_speech(monkeypatch):
+    given_recording(monkeypatch, 30, [Span(0.2, 0.5)], [[(0, 1, "invented")]])
+
+    assert transcribe(Path("video.mp4"), "any", None).segments == []

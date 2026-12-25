@@ -12,7 +12,8 @@ from media import has_stream
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
 MIN_PAUSE_MS = 300
-MIN_SKIPPED_SPEECH_SECONDS = 1
+MIN_SPEECH_SECONDS = 1
+UNSURE_LOG_PROBABILITY = -0.4
 
 
 @dataclass(frozen=True)
@@ -26,12 +27,13 @@ class Segment:
     start_seconds: float
     end_seconds: float
     text: str
+    is_unsure: bool
 
 
 @dataclass(frozen=True)
 class Transcript:
-    language: str
-    language_probability: float
+    language: str | None
+    language_probability: float | None
     segments: list[Segment]
 
 
@@ -40,13 +42,16 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
         return None
 
     audio = decode_audio(video)
+    audio_end = len(audio) / SAMPLE_RATE
     speech = find_speech(audio)
+    if not holds_speech(speech, 0, audio_end):
+        return Transcript(language=None, language_probability=None, segments=[])
+
     model = WhisperModel(model_name, compute_type="int8")
     raw_segments, info = model.transcribe(audio, language=language, vad_filter=True)
     segments = take_until_skipped_speech(raw_segments, 0, speech)
 
-    audio_end = len(audio) / SAMPLE_RATE
-    while segments and skips_speech(speech, segments[-1].end_seconds, audio_end):
+    while segments and holds_speech(speech, segments[-1].end_seconds, audio_end):
         resume_at = segments[-1].end_seconds
         rest = audio[int(resume_at * SAMPLE_RATE):]
         raw_segments, _ = model.transcribe(rest, language=info.language, vad_filter=True)
@@ -67,16 +72,21 @@ def find_speech(audio: np.ndarray) -> list[Span]:
 def take_until_skipped_speech(raw_segments: Iterable, offset: float, speech: list[Span]) -> list[Segment]:
     taken = []
     for raw in raw_segments:
-        segment = Segment(raw.start + offset, raw.end + offset, raw.text.strip())
-        if taken and skips_speech(speech, taken[-1].end_seconds, segment.start_seconds):
+        segment = Segment(
+            start_seconds=raw.start + offset,
+            end_seconds=raw.end + offset,
+            text=raw.text.strip(),
+            is_unsure=raw.avg_logprob < UNSURE_LOG_PROBABILITY,
+        )
+        if taken and holds_speech(speech, taken[-1].end_seconds, segment.start_seconds):
             break
         taken.append(segment)
     return taken
 
 
-def skips_speech(speech: list[Span], start: float, end: float) -> bool:
+def holds_speech(speech: list[Span], start: float, end: float) -> bool:
     overlaps = [min(span.end_seconds, end) - max(span.start_seconds, start) for span in speech]
-    return sum(overlap for overlap in overlaps if overlap > 0) >= MIN_SKIPPED_SPEECH_SECONDS
+    return sum(overlap for overlap in overlaps if overlap > 0) >= MIN_SPEECH_SECONDS
 
 
 def decode_audio(video: Path) -> np.ndarray:

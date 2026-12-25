@@ -2,7 +2,7 @@ from pathlib import Path
 
 from download import Video
 from frames import Frame
-from transcript import Transcript
+from transcript import Segment, Transcript
 
 
 def format_report(video: Video, frames: list[Frame], transcript: Transcript | None) -> str:
@@ -44,11 +44,14 @@ def format_transcript(transcript: Transcript | None) -> str:
         return "## Transcript\n\nNo speech found."
 
     language = f"Language: {transcript.language} ({transcript.language_probability:.0%})"
-    lines = [
-        f"- [{format_time(segment.start_seconds)} - {format_time(segment.end_seconds)}] {segment.text}"
-        for segment in transcript.segments
-    ]
+    lines = [format_segment(segment) for segment in transcript.segments]
     return "\n".join(["## Transcript", "", language, "", *lines])
+
+
+def format_segment(segment: Segment) -> str:
+    times = f"{format_time(segment.start_seconds)} - {format_time(segment.end_seconds)}"
+    mark = " (unsure)" if segment.is_unsure else ""
+    return f"- [{times}] {segment.text}{mark}"
 
 
 def format_time(seconds: float) -> str:

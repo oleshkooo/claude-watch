@@ -35,7 +35,9 @@ allowed-tools: Bash, Read
   Correct them from the on-screen text, and say so when you are not sure.
 - The transcript can miss a phrase.
   When two lines are more than 1.5 seconds apart, look for captions in the frames between them, and say so when speech may be missing.
-- Music can come out as invented words.
+- A line marked `(unsure)` may be a song, noise or a wrong guess.
+  Do not rest an answer on it alone, and say it is unsure if you use it.
+- Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.
 
 ## When it fails
