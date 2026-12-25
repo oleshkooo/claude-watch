@@ -28,14 +28,23 @@ def given_recording(monkeypatch, seconds, speech, passes):
     monkeypatch.setattr(transcript, "WhisperModel", lambda *_, **__: ScriptedModel(passes))
 
 
-def test_resumes_where_the_model_skipped_speech(monkeypatch):
-    first_pass = [(0, 27, "one"), (30, 36, "cut off")]
-    second_pass = [(0, 4, "two"), (4, 9, "three")]
-    given_recording(monkeypatch, 36, [Span(0, 36)], [first_pass, second_pass])
+def test_fills_in_the_speech_the_model_skipped(monkeypatch):
+    first_pass = [(5, 27, "two"), (31, 36, "four")]
+    given_recording(monkeypatch, 40, [Span(0, 40)], [first_pass, [(0, 5, "one")], [(0, 4, "three")], [(0, 4, "five")]])
 
     result = transcribe(Path("video.mp4"), "any", None)
 
-    assert [(line.start_seconds, line.text) for line in result.segments] == [(0, "one"), (27, "two"), (31, "three")]
+    assert [(line.start_seconds, line.text) for line in result.segments] == [
+        (0, "one"), (5, "two"), (27, "three"), (31, "four"), (36, "five"),
+    ]
+
+
+def test_keeps_the_later_lines_when_a_gap_gives_no_words(monkeypatch):
+    given_recording(monkeypatch, 20, [Span(0, 20)], [[(0, 10, "one"), (12, 20, "two")], []])
+
+    result = transcribe(Path("video.mp4"), "any", None)
+
+    assert [line.text for line in result.segments] == ["one", "two"]
 
 
 def test_leaves_a_silent_pause_alone(monkeypatch):

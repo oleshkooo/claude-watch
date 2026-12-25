@@ -17,7 +17,12 @@ def test_finds_slides_only_in_a_photo_post():
     assert find_slide_urls({"video": {}}) == []
 
 
-@pytest.mark.parametrize("status, reason", [(10231, "only after login"), (10216, "is private"), (10222, "is private")])
+@pytest.mark.parametrize("status, reason", [
+    (10204, "may be removed"),
+    (10216, "is private"),
+    (10222, "is private"),
+    (10231, "only after login"),
+])
 def test_says_why_tiktok_refuses_a_post(monkeypatch, status, reason):
     monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, status))
 

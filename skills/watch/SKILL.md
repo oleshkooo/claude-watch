@@ -48,5 +48,4 @@ allowed-tools: Bash, Read
 - `uv` or `ffmpeg` not found: tell the user to install it.
 - "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
   Do not retry, and do not ask for their password or cookies.
-- TikTok refuses the video for another reason: it may be removed or closed to this region.
-  Say what the error says and stop after one retry.
+- "TikTok does not show this post here", or another refusal: say what the error says and stop after one retry.

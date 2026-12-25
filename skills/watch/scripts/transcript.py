@@ -1,11 +1,11 @@
 import subprocess
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
 import numpy as np
 from faster_whisper import WhisperModel
+from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
 from media import has_stream
@@ -49,19 +49,13 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
         return Transcript(language=None, language_probability=None, segments=[])
 
     model = WhisperModel(model_name, compute_type="int8")
-    raw_segments, info = model.transcribe(audio, language=language, vad_filter=True, word_timestamps=True)
-    segments = take_until_skipped_speech(raw_segments, 0, speech)
-
-    while segments and holds_speech(speech, segments[-1].end_seconds, audio_end):
-        resume_at = segments[-1].end_seconds
-        rest = audio[int(resume_at * SAMPLE_RATE):]
-        raw_segments, _ = model.transcribe(rest, language=info.language, vad_filter=True, word_timestamps=True)
-        found = take_until_skipped_speech(raw_segments, resume_at, speech)
-        if not found:
-            break
+    segments, info = recognize(model, audio, Span(0, audio_end), language)
+    for gap in find_skipped_speech(segments, speech, audio_end):
+        found, _ = recognize(model, audio, gap, info.language)
         segments += found
 
-    return Transcript(info.language, info.language_probability, segments)
+    in_order = sorted(segments, key=lambda segment: segment.start_seconds)
+    return Transcript(info.language, info.language_probability, in_order)
 
 
 def find_speech(audio: np.ndarray) -> list[Span]:
@@ -70,19 +64,27 @@ def find_speech(audio: np.ndarray) -> list[Span]:
     return [Span(span["start"] / SAMPLE_RATE, span["end"] / SAMPLE_RATE) for span in spans]
 
 
-def take_until_skipped_speech(raw_segments: Iterable, offset: float, speech: list[Span]) -> list[Segment]:
-    taken = []
-    for raw in raw_segments:
-        segment = Segment(
-            start_seconds=raw.start + offset,
-            end_seconds=raw.end + offset,
+def recognize(
+    model: WhisperModel, audio: np.ndarray, span: Span, language: str | None
+) -> tuple[list[Segment], TranscriptionInfo]:
+    piece = audio[int(span.start_seconds * SAMPLE_RATE):int(span.end_seconds * SAMPLE_RATE)]
+    raw_segments, info = model.transcribe(piece, language=language, vad_filter=True, word_timestamps=True)
+    segments = [
+        Segment(
+            start_seconds=raw.start + span.start_seconds,
+            end_seconds=raw.end + span.start_seconds,
             text=raw.text.strip(),
             is_unsure=not raw.words or mean(word.probability for word in raw.words) < UNSURE_WORD_PROBABILITY,
         )
-        if taken and holds_speech(speech, taken[-1].end_seconds, segment.start_seconds):
-            break
-        taken.append(segment)
-    return taken
+        for raw in raw_segments
+    ]
+    return segments, info
+
+
+def find_skipped_speech(segments: list[Segment], speech: list[Span], audio_end: float) -> list[Span]:
+    starts = [0, *(segment.end_seconds for segment in segments)]
+    ends = [*(segment.start_seconds for segment in segments), audio_end]
+    return [Span(start, end) for start, end in zip(starts, ends) if holds_speech(speech, start, end)]
 
 
 def holds_speech(speech: list[Span], start: float, end: float) -> bool:

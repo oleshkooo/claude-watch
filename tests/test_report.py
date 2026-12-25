@@ -20,11 +20,13 @@ def test_lists_details_frames_and_speech_with_times():
     assert "- [01:01.0 - 01:04.2] Привіт\n- [01:05.0 - 01:06.0] Ла (unsure)" in report
 
 
-def test_tells_silence_from_missing_sound():
+def test_tells_silence_missing_sound_and_unclear_speech_apart():
     silent = Transcript(None, None, [])
+    unclear = Transcript("uk", 0.5, [])
 
     assert "No speech found." in format_report(VIDEO, [], silent)
     assert "The file has no sound." in format_report(VIDEO, [], None)
+    assert "no words were recognized" in format_report(VIDEO, [], unclear)
 
 
 def test_lists_the_slides_of_a_photo_post_in_order():

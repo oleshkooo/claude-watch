@@ -3,7 +3,9 @@ from yt_dlp.utils import ExtractorError
 
 LOGIN_REQUIRED_MESSAGE = "TikTok shows this post only after login"
 PRIVATE_MESSAGE = "This TikTok post or its account is private"
+UNAVAILABLE_MESSAGE = "TikTok does not show this post here: it may be removed, or closed to this region or network"
 REFUSAL_MESSAGES = {
+    10204: UNAVAILABLE_MESSAGE,
     10216: PRIVATE_MESSAGE,
     10222: PRIVATE_MESSAGE,
     10231: LOGIN_REQUIRED_MESSAGE,

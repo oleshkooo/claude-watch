@@ -40,6 +40,8 @@ def format_frames(frames: list[Frame]) -> str:
 def format_transcript(transcript: Transcript | None) -> str:
     if transcript is None:
         return "## Transcript\n\nThe file has no sound."
+    if not transcript.segments and transcript.language:
+        return "## Transcript\n\nSomething sounds like speech, but no words were recognized."
     if not transcript.segments:
         return "## Transcript\n\nNo speech found."
 
