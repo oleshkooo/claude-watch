@@ -3,5 +3,6 @@
   "version": "0.2.0",
   "description": "Lets Claude watch a video by its link, TikTok first: frames, a timestamped transcript, the author and the caption.",
   "author": { "name": "Oleh", "url": "https://github.com/oleshkooo" },
+  "license": "GPL-3.0-only",
   "keywords": ["video", "tiktok", "transcript", "frames", "faster-whisper", "yt-dlp"]
 }

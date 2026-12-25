@@ -5,6 +5,31 @@ Send a link, and Claude looks at the frames, reads what was said, and tells you 
 
 It is a plugin with one skill and a script, not an MCP server, and it needs no API keys.
 
+## Example
+
+You send a link to a 21-second [TikTok](https://www.tiktok.com/@adrien.ninet/video/7701752069916462369) and ask what it is about.
+The script writes a report for Claude, shortened here:
+
+```text
+- Author: Adrien Ninet / adrien.ninet
+- Duration: 00:21.0
+
+## Frames
+- [00:00.8] frames/0001.jpg
+- [00:02.2] frames/0002.jpg
+  ... 14 frames in all
+
+## Transcript
+No speech found.
+```
+
+Nobody speaks in this video, so Claude answers from the frames:
+
+> Adrien Ninet shows how to build your own CRM in 10 minutes.
+> He gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:12 - 0:18), and puts the result on Vercel (0:19).
+
+When there is speech, the report also lists each phrase with its start and end time.
+
 ## How it works
 
 1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads the video and reads the author and the description.
@@ -20,6 +45,12 @@ It is a plugin with one skill and a script, not an MCP server, and it needs no A
 
 ## Install
 
+On claude.ai, for your whole account:
+
+1. Open Customize > Plugins.
+2. Choose Add marketplace > Add from a repository, and enter `oleshkooo/claude-watch`.
+3. Install `video-watch`.
+
 In Claude Code:
 
 ```text
@@ -27,7 +58,8 @@ In Claude Code:
 /plugin install video-watch@claude-watch
 ```
 
-Then send a link, or run `/video-watch:watch LINK`.
+Then send a link, or run `/video-watch:watch LINK` in Claude Code.
+In the cloud, allow the hosts listed under [Network access](#network-access-in-the-cloud) first.
 
 ## Network access in the cloud
 
@@ -60,6 +92,15 @@ cdn-lfs-us-1.hf.co
 cdn-lfs-eu-1.hf.co
 ```
 
+## Limits
+
+- Tested on TikTok videos and photo posts, and on Ukrainian and Russian speech.
+  yt-dlp supports many other sites, but YouTube is not tested yet.
+- Posts that TikTok shows only after login do not open; the script says so.
+- Speech recognition makes mistakes, most often in names and terms.
+  It can also miss a phrase, above all one shorter than a second.
+- The first run is slower, since it downloads the packages and the speech model.
+
 ## Run the script by hand
 
 ```bash
@@ -76,3 +117,11 @@ It prints the path of a report with the details, the frames and the transcript.
 ```bash
 uv run --no-project --with pytest --with faster-whisper --with 'yt-dlp[default,curl-cffi]' pytest
 ```
+
+## License
+
+Copyright (C) 2026 Oleh Khoma.
+You may use, change and share this plugin under the [GNU General Public License, version 3](LICENSE).
+If you share a changed version, you must keep the copyright notice and share its source code under the same license.
+
+This is a personal project, not made or endorsed by Anthropic or TikTok.
