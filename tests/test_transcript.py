@@ -42,12 +42,12 @@ def test_fills_in_skipped_speech_until_none_is_left(monkeypatch):
 
 
 def test_keeps_the_other_lines_and_the_gap_when_it_gives_no_words(monkeypatch):
-    given_recording(monkeypatch, 20, [Span(0, 20)], [[(0, 10, "one"), (12, 20, "two")], []])
+    given_recording(monkeypatch, 30, [Span(0, 10), Span(15, 17), Span(20, 30)], [[(0, 10, "one"), (20, 30, "two")], []])
 
     result = transcribe(Path("video.mp4"), "any", None)
 
     assert [line.text for line in result.segments] == ["one", "two"]
-    assert result.unrecognized == [Span(10, 12)]
+    assert result.unrecognized == [Span(15, 17)]
 
 
 def test_stops_retrying_a_gap_that_fills_too_slowly(monkeypatch):
@@ -69,6 +69,12 @@ def test_keeps_a_phrase_shorter_than_a_second(monkeypatch):
     given_recording(monkeypatch, 10, [Span(3, 3.7)], [[(3, 3.7, "wait, what")]])
 
     assert [line.text for line in transcribe(Path("video.mp4"), "any", None).segments] == ["wait, what"]
+
+
+def test_reports_a_short_phrase_that_gave_no_words(monkeypatch):
+    given_recording(monkeypatch, 10, [Span(3, 3.7)], [[]])
+
+    assert transcribe(Path("video.mp4"), "any", None).unrecognized == [Span(3, 3.7)]
 
 
 def test_writes_nothing_when_the_sound_holds_no_speech(monkeypatch):

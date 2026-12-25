@@ -3,7 +3,7 @@ from pathlib import Path
 
 from download import Video
 from frames import Frame
-from report import format_report
+from report import format_report, format_time
 from transcript import Segment, Span, Transcript
 
 VIDEO = Video(Path("video.mp4"), "https://example.com/1", "Title", "Author", "Caption", 75.5, [])
@@ -27,6 +27,10 @@ def test_tells_silence_missing_sound_and_unrecognized_speech_apart():
     assert "No speech found." in format_report(VIDEO, [], silent)
     assert "The file has no sound." in format_report(VIDEO, [], None)
     assert "No speech found." not in format_report(VIDEO, [], unrecognized)
+
+
+def test_rounds_a_time_up_to_the_next_minute():
+    assert format_time(59.97) == "01:00.0"
 
 
 def test_lists_the_slides_of_a_photo_post_in_order():

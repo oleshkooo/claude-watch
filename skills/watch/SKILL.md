@@ -37,7 +37,7 @@ allowed-tools: Bash, Read
   When two lines are more than 1.5 seconds apart, look for captions in the frames between them, and say so when speech may be missing.
 - A line marked `(unsure)` may be a song, noise or a wrong guess.
   Do not rest an answer on it alone, and say it is unsure if you use it.
-- `(speech not recognized)` marks speech or singing that gave no text.
+- `(speech not recognized)` marks speech or singing that the script could not turn into text.
   Look for captions in the frames of that time, and say that words are missing there; never say that nobody speaks.
 - Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.

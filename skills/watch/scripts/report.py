@@ -63,5 +63,5 @@ def format_times(part: Segment | Span) -> str:
 
 
 def format_time(seconds: float) -> str:
-    minutes, rest = divmod(seconds, 60)
+    minutes, rest = divmod(round(seconds, 1), 60)
     return f"{int(minutes):02d}:{rest:04.1f}"

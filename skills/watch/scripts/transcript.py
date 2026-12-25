@@ -72,21 +72,25 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
     recognizer = Recognizer(model_name, audio)
     whole = Span(0, len(audio) / SAMPLE_RATE)
     segments, info = recognizer.recognize(whole, language)
+    if not segments:
+        return Transcript(info.language, info.language_probability, segments=[], unrecognized=speech)
+
     gaps = find_skipped_speech(segments, speech, whole)
-    unrecognized = []
+    wordless_gaps = []
     for _ in range(MAX_GAP_ROUNDS):
         smaller_gaps = []
         for gap in gaps:
             found, _ = recognizer.recognize(gap, info.language)
             if not found:
-                unrecognized.append(gap)
+                wordless_gaps.append(gap)
                 continue
             segments += found
             smaller_gaps += find_skipped_speech(found, speech, gap)
         gaps = smaller_gaps
 
     in_order = sorted(segments, key=lambda segment: segment.start_seconds)
-    return Transcript(info.language, info.language_probability, in_order, unrecognized + gaps)
+    unrecognized = [part for gap in wordless_gaps + gaps for part in find_speech_inside(speech, gap)]
+    return Transcript(info.language, info.language_probability, in_order, unrecognized)
 
 
 def find_speech(audio: np.ndarray) -> list[Span]:
@@ -98,12 +102,19 @@ def find_speech(audio: np.ndarray) -> list[Span]:
 def find_skipped_speech(segments: list[Segment], speech: list[Span], span: Span) -> list[Span]:
     starts = [span.start_seconds, *(segment.end_seconds for segment in segments)]
     ends = [*(segment.start_seconds for segment in segments), span.end_seconds]
-    return [Span(start, end) for start, end in zip(starts, ends) if holds_speech(speech, start, end)]
+    between = [Span(start, end) for start, end in zip(starts, ends)]
+    return [gap for gap in between if count_speech_seconds(speech, gap) >= MIN_SPEECH_SECONDS]
 
 
-def holds_speech(speech: list[Span], start: float, end: float) -> bool:
-    overlaps = [min(span.end_seconds, end) - max(span.start_seconds, start) for span in speech]
-    return sum(overlap for overlap in overlaps if overlap > 0) >= MIN_SPEECH_SECONDS
+def count_speech_seconds(speech: list[Span], span: Span) -> float:
+    return sum(part.end_seconds - part.start_seconds for part in find_speech_inside(speech, span))
+
+
+def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
+    clipped = [
+        Span(max(part.start_seconds, span.start_seconds), min(part.end_seconds, span.end_seconds)) for part in speech
+    ]
+    return [part for part in clipped if part.end_seconds > part.start_seconds]
 
 
 def decode_audio(video: Path) -> np.ndarray:
