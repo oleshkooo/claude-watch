@@ -28,14 +28,15 @@ def given_recording(monkeypatch, seconds, speech, passes):
     monkeypatch.setattr(transcript, "WhisperModel", lambda *_, **__: ScriptedModel(passes))
 
 
-def test_fills_in_the_speech_the_model_skipped(monkeypatch):
-    first_pass = [(5, 27, "two"), (31, 36, "four")]
-    given_recording(monkeypatch, 40, [Span(0, 40)], [first_pass, [(0, 5, "one")], [(0, 4, "three")], [(0, 4, "five")]])
+def test_fills_in_skipped_speech_until_none_is_left(monkeypatch):
+    first_pass = [(5, 10, "two")]
+    after_two = [(0, 10, "three"), (20, 30, "five")]
+    given_recording(monkeypatch, 40, [Span(0, 40)], [first_pass, after_two, [(0, 10, "four")], [(0, 5, "one")]])
 
     result = transcribe(Path("video.mp4"), "any", None)
 
     assert [(line.start_seconds, line.text) for line in result.segments] == [
-        (0, "one"), (5, "two"), (27, "three"), (31, "four"), (36, "five"),
+        (0, "one"), (5, "two"), (10, "three"), (20, "four"), (30, "five"),
     ]
 
 

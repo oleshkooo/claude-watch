@@ -50,9 +50,12 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
 
     model = WhisperModel(model_name, compute_type="int8")
     segments, info = recognize(model, audio, Span(0, audio_end), language)
-    for gap in find_skipped_speech(segments, speech, audio_end):
+    gaps = find_skipped_speech(segments, speech, Span(0, audio_end))
+    while gaps:
+        gap = gaps.pop()
         found, _ = recognize(model, audio, gap, info.language)
         segments += found
+        gaps += find_skipped_speech(found, speech, gap)
 
     in_order = sorted(segments, key=lambda segment: segment.start_seconds)
     return Transcript(info.language, info.language_probability, in_order)
@@ -81,9 +84,12 @@ def recognize(
     return segments, info
 
 
-def find_skipped_speech(segments: list[Segment], speech: list[Span], audio_end: float) -> list[Span]:
-    starts = [0, *(segment.end_seconds for segment in segments)]
-    ends = [*(segment.start_seconds for segment in segments), audio_end]
+def find_skipped_speech(segments: list[Segment], speech: list[Span], span: Span) -> list[Span]:
+    if not segments:
+        return []
+
+    starts = [span.start_seconds, *(segment.end_seconds for segment in segments)]
+    ends = [*(segment.start_seconds for segment in segments), span.end_seconds]
     return [Span(start, end) for start, end in zip(starts, ends) if holds_speech(speech, start, end)]
 
 

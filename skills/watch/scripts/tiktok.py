@@ -22,8 +22,9 @@ class TikTokPostIE(TikTokIE):
 
     def _extract_web_data_and_status(self, url, video_id, fatal=True):
         post, status = super()._extract_web_data_and_status(url, video_id, fatal)
-        if status in REFUSAL_MESSAGES:
-            raise ExtractorError(REFUSAL_MESSAGES[status], expected=True)
+        if status:
+            message = REFUSAL_MESSAGES.get(status, f"TikTok refuses to show this post, status {status}")
+            raise ExtractorError(message, expected=True)
 
         return post, status
 

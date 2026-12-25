@@ -22,6 +22,7 @@ def test_finds_slides_only_in_a_photo_post():
     (10216, "is private"),
     (10222, "is private"),
     (10231, "only after login"),
+    (10999, "status 10999"),
 ])
 def test_says_why_tiktok_refuses_a_post(monkeypatch, status, reason):
     monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, status))
