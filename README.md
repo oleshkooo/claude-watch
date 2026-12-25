@@ -26,7 +26,7 @@ No speech found.
 Nobody speaks in this video, so Claude answers from the frames:
 
 > Adrien Ninet shows how to build your own CRM in 10 minutes.
-> He gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:10 - 0:16), and puts the result on Vercel (0:20).
+> He gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:12 - 0:18), and puts the result on Vercel (0:19).
 
 When there is speech, the report also lists each phrase with its start and end time.
 
