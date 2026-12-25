@@ -7,11 +7,11 @@ It is a plugin with one skill and a script, not an MCP server, and it needs no A
 
 ## Example
 
-You send a link to a 21-second [TikTok](https://www.tiktok.com/@adrien.ninet/video/7701752069916462369) and ask what it is about.
+You send a link to a 21-second TikTok and ask what it is about.
 The script writes a report for Claude, shortened here:
 
 ```text
-- Author: Adrien Ninet / adrien.ninet
+- Author: Jane Doe / jane.doe
 - Duration: 00:21.0
 
 ## Frames
@@ -25,8 +25,8 @@ No speech found.
 
 Nobody speaks in this video, so Claude answers from the frames:
 
-> Adrien Ninet shows how to build your own CRM in 10 minutes.
-> He gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:12 - 0:18), and puts the result on Vercel (0:19).
+> Jane Doe shows how to build your own CRM in 10 minutes.
+> She gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:12 - 0:18), and puts the result on Vercel (0:19).
 
 When there is speech, the report also lists each phrase with its start and end time.
 
