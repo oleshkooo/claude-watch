@@ -1,6 +1,6 @@
 {
   "name": "video-watch",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Lets Claude watch a video by its link, TikTok first: frames, a timestamped transcript, the author and the caption.",
   "author": { "name": "Oleh", "url": "https://github.com/oleshkooo" },
   "keywords": ["video", "tiktok", "transcript", "frames", "faster-whisper", "yt-dlp"]

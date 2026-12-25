@@ -1,10 +1,13 @@
+from pathlib import Path
+
 from download import Video
 from frames import Frame
 from transcript import Transcript
 
 
 def format_report(video: Video, frames: list[Frame], transcript: Transcript | None) -> str:
-    sections = [format_details(video), format_frames(frames), format_transcript(transcript)]
+    pictures = format_slides(video.slides) if video.slides else format_frames(frames)
+    sections = [format_details(video), pictures, format_transcript(transcript)]
     return "\n\n".join(sections) + "\n"
 
 
@@ -22,6 +25,11 @@ def format_details(video: Video) -> str:
         "",
         video.description or "None.",
     ])
+
+
+def format_slides(slides: list[Path]) -> str:
+    lines = [f"{number}. {slide}" for number, slide in enumerate(slides, start=1)]
+    return "\n".join(["## Slides", "", *lines])
 
 
 def format_frames(frames: list[Frame]) -> str:
