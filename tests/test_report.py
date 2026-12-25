@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 from download import Video
@@ -5,7 +6,7 @@ from frames import Frame
 from report import format_report
 from transcript import Segment, Transcript
 
-VIDEO = Video(Path("video.mp4"), "https://example.com/1", "Title", "Author", "Caption", 75.5)
+VIDEO = Video(Path("video.mp4"), "https://example.com/1", "Title", "Author", "Caption", 75.5, [])
 
 
 def test_lists_details_frames_and_speech_with_times():
@@ -24,3 +25,12 @@ def test_tells_silence_from_missing_sound():
 
     assert "No speech found." in format_report(VIDEO, [], silent)
     assert "The file has no sound." in format_report(VIDEO, [], None)
+
+
+def test_lists_the_slides_of_a_photo_post_in_order():
+    photo_post = replace(VIDEO, slides=[Path("01.jpg"), Path("02.jpg")])
+
+    report = format_report(photo_post, [], None)
+
+    assert "## Slides\n\n1. 01.jpg\n2. 02.jpg" in report
+    assert "## Frames" not in report

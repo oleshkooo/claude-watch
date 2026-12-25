@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Watch a video by its link and tell what it shows and says. Use when the user shares a TikTok link or another video link and asks about it, asks to watch, summarize or transcribe it, or sends the link with no other words.
+description: Watch a video by its link and tell what it shows and says. Opens TikTok photo posts too. Use when the user shares a TikTok link or another video link and asks about it, asks to watch, summarize or transcribe it, or sends the link with no other words.
 allowed-tools: Bash, Read
 ---
 
@@ -16,6 +16,7 @@ allowed-tools: Bash, Read
 
 2. Read the report: the author, the description, the list of frames and the transcript with times.
 3. Read every frame in the report, several in one turn.
+   A TikTok photo post has slides instead of frames, in the order the viewer swipes them.
 4. Answer in the user's language.
    With no question from the user, say who made the video, what it is about, and what happens in it, with times.
    Join what you see with what you hear; on-screen text often says more than the voice.
@@ -38,7 +39,10 @@ allowed-tools: Bash, Read
 ## When it fails
 
 - A proxy refusal, such as `403` on `CONNECT` or "Host not in allowlist": name the refused host and tell the user to add it under Allowed domains in the environment's Network access.
+  When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
   Do not look for a way around it.
 - `uv` or `ffmpeg` not found: tell the user to install it.
-- TikTok refuses the video itself: it may be private, removed or closed to this region.
+- "TikTok shows this post only after login": tell the user just that.
+  Do not retry, and do not ask for their password or cookies.
+- TikTok refuses the video for another reason: it may be private, removed or closed to this region.
   Say what the error says and stop after one retry.
