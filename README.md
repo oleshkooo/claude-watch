@@ -94,8 +94,9 @@ cdn-lfs-eu-1.hf.co
 
 ## Limits
 
-- Tested on TikTok videos, and on Ukrainian and Russian speech.
-  yt-dlp supports many other sites, but YouTube and TikTok photo posts are not tested yet.
+- Tested on TikTok videos and photo posts, and on Ukrainian and Russian speech.
+  yt-dlp supports many other sites, but YouTube is not tested yet.
+- Posts that TikTok shows only after login do not open; the script says so.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.
 - The first run is slower, since it downloads the packages and the speech model.
@@ -116,5 +117,11 @@ It prints the path of a report with the details, the frames and the transcript.
 ```bash
 uv run --no-project --with pytest --with faster-whisper --with 'yt-dlp[default,curl-cffi]' pytest
 ```
+
+## License
+
+Copyright (C) 2026 Oleh Khoma.
+You may use, change and share this plugin under the [GNU General Public License, version 3](LICENSE).
+If you share a changed version, you must keep the copyright notice and share its source code under the same license.
 
 This is a personal project, not made or endorsed by Anthropic or TikTok.
