@@ -71,9 +71,12 @@ For TikTok:
 
 ```text
 *.tiktok.com
+*.tiktokcdn-us.com
 ```
 
-One line is enough: it covers the nested hosts that serve the video files too.
+The first line covers the pages and the video files, nested hosts included.
+The second is for photo posts: it serves their slides and sound.
+A cloud session in the US needs only these two; TikTok may use other hosts elsewhere.
 
 For the speech models, the [list Hugging Face gives for firewalls](https://github.com/huggingface/hub-docs/blob/main/docs/hub/models-downloading.md#downloading-behind-a-proxy-or-firewall):
 
