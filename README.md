@@ -96,7 +96,7 @@ cdn-lfs-eu-1.hf.co
 
 - Tested on TikTok videos and photo posts, and on Ukrainian and Russian speech.
   yt-dlp supports many other sites, but YouTube is not tested yet.
-- Posts that TikTok shows only after login do not open; the script says so.
+- Private posts, and posts that TikTok shows only after login, do not open; the script says which it is.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.
 - The first run is slower, since it downloads the packages and the speech model.

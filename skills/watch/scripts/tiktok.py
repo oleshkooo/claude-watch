@@ -1,8 +1,13 @@
 from yt_dlp.extractor.tiktok import TikTokIE
 from yt_dlp.utils import ExtractorError
 
-LOGIN_REQUIRED_STATUS = 10231
 LOGIN_REQUIRED_MESSAGE = "TikTok shows this post only after login"
+PRIVATE_MESSAGE = "This TikTok post or its account is private"
+REFUSAL_MESSAGES = {
+    10216: PRIVATE_MESSAGE,
+    10222: PRIVATE_MESSAGE,
+    10231: LOGIN_REQUIRED_MESSAGE,
+}
 
 
 class TikTokPostIE(TikTokIE):
@@ -15,8 +20,8 @@ class TikTokPostIE(TikTokIE):
 
     def _extract_web_data_and_status(self, url, video_id, fatal=True):
         post, status = super()._extract_web_data_and_status(url, video_id, fatal)
-        if status == LOGIN_REQUIRED_STATUS:
-            self.raise_login_required()
+        if status in REFUSAL_MESSAGES:
+            raise ExtractorError(REFUSAL_MESSAGES[status], expected=True)
 
         return post, status
 

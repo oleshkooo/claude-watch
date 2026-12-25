@@ -2,6 +2,7 @@ import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import mean
 
 import numpy as np
 from faster_whisper import WhisperModel
@@ -13,7 +14,7 @@ DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
 MIN_PAUSE_MS = 300
 MIN_SPEECH_SECONDS = 1
-UNSURE_LOG_PROBABILITY = -0.4
+UNSURE_WORD_PROBABILITY = 0.85
 
 
 @dataclass(frozen=True)
@@ -44,17 +45,17 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
     audio = decode_audio(video)
     audio_end = len(audio) / SAMPLE_RATE
     speech = find_speech(audio)
-    if not holds_speech(speech, 0, audio_end):
+    if not speech:
         return Transcript(language=None, language_probability=None, segments=[])
 
     model = WhisperModel(model_name, compute_type="int8")
-    raw_segments, info = model.transcribe(audio, language=language, vad_filter=True)
+    raw_segments, info = model.transcribe(audio, language=language, vad_filter=True, word_timestamps=True)
     segments = take_until_skipped_speech(raw_segments, 0, speech)
 
     while segments and holds_speech(speech, segments[-1].end_seconds, audio_end):
         resume_at = segments[-1].end_seconds
         rest = audio[int(resume_at * SAMPLE_RATE):]
-        raw_segments, _ = model.transcribe(rest, language=info.language, vad_filter=True)
+        raw_segments, _ = model.transcribe(rest, language=info.language, vad_filter=True, word_timestamps=True)
         found = take_until_skipped_speech(raw_segments, resume_at, speech)
         if not found:
             break
@@ -76,7 +77,7 @@ def take_until_skipped_speech(raw_segments: Iterable, offset: float, speech: lis
             start_seconds=raw.start + offset,
             end_seconds=raw.end + offset,
             text=raw.text.strip(),
-            is_unsure=raw.avg_logprob < UNSURE_LOG_PROBABILITY,
+            is_unsure=not raw.words or mean(word.probability for word in raw.words) < UNSURE_WORD_PROBABILITY,
         )
         if taken and holds_speech(speech, taken[-1].end_seconds, segment.start_seconds):
             break

@@ -17,10 +17,11 @@ def test_finds_slides_only_in_a_photo_post():
     assert find_slide_urls({"video": {}}) == []
 
 
-def test_says_that_a_post_needs_login_when_the_status_says_so(monkeypatch):
-    monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, 10231))
+@pytest.mark.parametrize("status, reason", [(10231, "only after login"), (10216, "is private"), (10222, "is private")])
+def test_says_why_tiktok_refuses_a_post(monkeypatch, status, reason):
+    monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, status))
 
-    with pytest.raises(ExtractorError, match="only after login"):
+    with pytest.raises(ExtractorError, match=reason):
         TikTokPostIE()._extract_web_data_and_status("https://www.tiktok.com/@someone/video/123", "123")
 
 

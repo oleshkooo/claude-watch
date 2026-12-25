@@ -12,8 +12,13 @@ class ScriptedModel:
         self.passes = iter(passes)
 
     def transcribe(self, audio, **options):
-        lines = [SimpleNamespace(start=start, end=end, text=text, avg_logprob=-0.1) for start, end, text in next(self.passes)]
+        lines = [build_line(*line) for line in next(self.passes)]
         return iter(lines), SimpleNamespace(language="uk", language_probability=0.99)
+
+
+def build_line(start, end, text, word_probabilities=(0.99,)):
+    words = [SimpleNamespace(probability=probability) for probability in word_probabilities]
+    return SimpleNamespace(start=start, end=end, text=text, words=words)
 
 
 def given_recording(monkeypatch, seconds, speech, passes):
@@ -42,7 +47,20 @@ def test_leaves_a_silent_pause_alone(monkeypatch):
     assert [line.text for line in result.segments] == ["one", "two"]
 
 
-def test_writes_nothing_when_the_sound_holds_less_than_a_second_of_speech(monkeypatch):
-    given_recording(monkeypatch, 30, [Span(0.2, 0.5)], [[(0, 1, "invented")]])
+def test_keeps_a_phrase_shorter_than_a_second(monkeypatch):
+    given_recording(monkeypatch, 10, [Span(3, 3.7)], [[(3, 3.7, "wait, what")]])
+
+    assert [line.text for line in transcribe(Path("video.mp4"), "any", None).segments] == ["wait, what"]
+
+
+def test_writes_nothing_when_the_sound_holds_no_speech(monkeypatch):
+    given_recording(monkeypatch, 30, [], [[(0, 1, "invented")]])
 
     assert transcribe(Path("video.mp4"), "any", None).segments == []
+
+
+def test_marks_only_the_line_whose_words_are_doubtful(monkeypatch):
+    only_pass = [(0, 5, "clear", (0.99, 0.95)), (5, 10, "sung", (0.9, 0.6))]
+    given_recording(monkeypatch, 10, [Span(0, 10)], [only_pass])
+
+    assert [line.is_unsure for line in transcribe(Path("video.mp4"), "any", None).segments] == [False, True]
