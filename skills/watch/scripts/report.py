@@ -2,7 +2,7 @@ from pathlib import Path
 
 from download import Video
 from frames import Frame
-from transcript import Segment, Transcript
+from transcript import Segment, Span, Transcript
 
 
 def format_report(video: Video, frames: list[Frame], transcript: Transcript | None) -> str:
@@ -40,20 +40,26 @@ def format_frames(frames: list[Frame]) -> str:
 def format_transcript(transcript: Transcript | None) -> str:
     if transcript is None:
         return "## Transcript\n\nThe file has no sound."
-    if not transcript.segments and transcript.language:
-        return "## Transcript\n\nSomething sounds like speech, but no words were recognized."
-    if not transcript.segments:
+    if not transcript.segments and not transcript.unrecognized:
         return "## Transcript\n\nNo speech found."
 
     language = f"Language: {transcript.language} ({transcript.language_probability:.0%})"
-    lines = [format_segment(segment) for segment in transcript.segments]
+    parts = sorted([*transcript.segments, *transcript.unrecognized], key=lambda part: part.start_seconds)
+    lines = [format_segment(part) if isinstance(part, Segment) else format_unrecognized(part) for part in parts]
     return "\n".join(["## Transcript", "", language, "", *lines])
 
 
 def format_segment(segment: Segment) -> str:
-    times = f"{format_time(segment.start_seconds)} - {format_time(segment.end_seconds)}"
     mark = " (unsure)" if segment.is_unsure else ""
-    return f"- [{times}] {segment.text}{mark}"
+    return f"- [{format_times(segment)}] {segment.text}{mark}"
+
+
+def format_unrecognized(span: Span) -> str:
+    return f"- [{format_times(span)}] (speech not recognized)"
+
+
+def format_times(part: Segment | Span) -> str:
+    return f"{format_time(part.start_seconds)} - {format_time(part.end_seconds)}"
 
 
 def format_time(seconds: float) -> str:

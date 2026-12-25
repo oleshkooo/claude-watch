@@ -31,21 +31,29 @@ def given_recording(monkeypatch, seconds, speech, passes):
 def test_fills_in_skipped_speech_until_none_is_left(monkeypatch):
     first_pass = [(5, 10, "two")]
     after_two = [(0, 10, "three"), (20, 30, "five")]
-    given_recording(monkeypatch, 40, [Span(0, 40)], [first_pass, after_two, [(0, 10, "four")], [(0, 5, "one")]])
+    given_recording(monkeypatch, 40, [Span(0, 40)], [first_pass, [(0, 5, "one")], after_two, [(0, 10, "four")]])
 
     result = transcribe(Path("video.mp4"), "any", None)
 
     assert [(line.start_seconds, line.text) for line in result.segments] == [
         (0, "one"), (5, "two"), (10, "three"), (20, "four"), (30, "five"),
     ]
+    assert result.unrecognized == []
 
 
-def test_keeps_the_later_lines_when_a_gap_gives_no_words(monkeypatch):
+def test_keeps_the_other_lines_and_the_gap_when_it_gives_no_words(monkeypatch):
     given_recording(monkeypatch, 20, [Span(0, 20)], [[(0, 10, "one"), (12, 20, "two")], []])
 
     result = transcribe(Path("video.mp4"), "any", None)
 
     assert [line.text for line in result.segments] == ["one", "two"]
+    assert result.unrecognized == [Span(10, 12)]
+
+
+def test_stops_retrying_a_gap_that_fills_too_slowly(monkeypatch):
+    given_recording(monkeypatch, 60, [Span(0, 60)], [[(0, 1, "la")]] * 4)
+
+    assert transcribe(Path("video.mp4"), "any", None).unrecognized == [Span(4, 60)]
 
 
 def test_leaves_a_silent_pause_alone(monkeypatch):

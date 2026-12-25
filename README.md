@@ -28,7 +28,7 @@ Nobody speaks in this video, so Claude answers from the frames:
 > Jane Doe shows how to build your own CRM in 10 minutes.
 > She gives Claude a link to a free repository (0:05), connects a database (0:08), adds a page and a search bar with one prompt each (0:12 - 0:18), and puts the result on Vercel (0:19).
 
-When there is speech, the report also lists each phrase with its start and end time.
+When there is speech, the report also lists each phrase with its start and end time, and marks the doubtful phrases and the speech it could not recognize.
 
 ## How it works
 

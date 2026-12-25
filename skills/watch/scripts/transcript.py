@@ -14,6 +14,7 @@ DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
 MIN_PAUSE_MS = 300
 MIN_SPEECH_SECONDS = 1
+MAX_GAP_ROUNDS = 3
 UNSURE_WORD_PROBABILITY = 0.85
 
 
@@ -36,6 +37,27 @@ class Transcript:
     language: str | None
     language_probability: float | None
     segments: list[Segment]
+    unrecognized: list[Span]
+
+
+class Recognizer:
+    def __init__(self, model_name: str, audio: np.ndarray):
+        self.model = WhisperModel(model_name, compute_type="int8")
+        self.audio = audio
+
+    def recognize(self, span: Span, language: str | None) -> tuple[list[Segment], TranscriptionInfo]:
+        piece = self.audio[int(span.start_seconds * SAMPLE_RATE):int(span.end_seconds * SAMPLE_RATE)]
+        raw_segments, info = self.model.transcribe(piece, language=language, vad_filter=True, word_timestamps=True)
+        segments = [
+            Segment(
+                start_seconds=raw.start + span.start_seconds,
+                end_seconds=raw.end + span.start_seconds,
+                text=raw.text.strip(),
+                is_unsure=not raw.words or mean(word.probability for word in raw.words) < UNSURE_WORD_PROBABILITY,
+            )
+            for raw in raw_segments
+        ]
+        return segments, info
 
 
 def transcribe(video: Path, model_name: str, language: str | None) -> Transcript | None:
@@ -43,22 +65,28 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
         return None
 
     audio = decode_audio(video)
-    audio_end = len(audio) / SAMPLE_RATE
     speech = find_speech(audio)
     if not speech:
-        return Transcript(language=None, language_probability=None, segments=[])
+        return Transcript(language=None, language_probability=None, segments=[], unrecognized=[])
 
-    model = WhisperModel(model_name, compute_type="int8")
-    segments, info = recognize(model, audio, Span(0, audio_end), language)
-    gaps = find_skipped_speech(segments, speech, Span(0, audio_end))
-    while gaps:
-        gap = gaps.pop()
-        found, _ = recognize(model, audio, gap, info.language)
-        segments += found
-        gaps += find_skipped_speech(found, speech, gap)
+    recognizer = Recognizer(model_name, audio)
+    whole = Span(0, len(audio) / SAMPLE_RATE)
+    segments, info = recognizer.recognize(whole, language)
+    gaps = find_skipped_speech(segments, speech, whole)
+    unrecognized = []
+    for _ in range(MAX_GAP_ROUNDS):
+        smaller_gaps = []
+        for gap in gaps:
+            found, _ = recognizer.recognize(gap, info.language)
+            if not found:
+                unrecognized.append(gap)
+                continue
+            segments += found
+            smaller_gaps += find_skipped_speech(found, speech, gap)
+        gaps = smaller_gaps
 
     in_order = sorted(segments, key=lambda segment: segment.start_seconds)
-    return Transcript(info.language, info.language_probability, in_order)
+    return Transcript(info.language, info.language_probability, in_order, unrecognized + gaps)
 
 
 def find_speech(audio: np.ndarray) -> list[Span]:
@@ -67,27 +95,7 @@ def find_speech(audio: np.ndarray) -> list[Span]:
     return [Span(span["start"] / SAMPLE_RATE, span["end"] / SAMPLE_RATE) for span in spans]
 
 
-def recognize(
-    model: WhisperModel, audio: np.ndarray, span: Span, language: str | None
-) -> tuple[list[Segment], TranscriptionInfo]:
-    piece = audio[int(span.start_seconds * SAMPLE_RATE):int(span.end_seconds * SAMPLE_RATE)]
-    raw_segments, info = model.transcribe(piece, language=language, vad_filter=True, word_timestamps=True)
-    segments = [
-        Segment(
-            start_seconds=raw.start + span.start_seconds,
-            end_seconds=raw.end + span.start_seconds,
-            text=raw.text.strip(),
-            is_unsure=not raw.words or mean(word.probability for word in raw.words) < UNSURE_WORD_PROBABILITY,
-        )
-        for raw in raw_segments
-    ]
-    return segments, info
-
-
 def find_skipped_speech(segments: list[Segment], speech: list[Span], span: Span) -> list[Span]:
-    if not segments:
-        return []
-
     starts = [span.start_seconds, *(segment.end_seconds for segment in segments)]
     ends = [*(segment.start_seconds for segment in segments), span.end_seconds]
     return [Span(start, end) for start, end in zip(starts, ends) if holds_speech(speech, start, end)]
