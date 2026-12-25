@@ -3,8 +3,11 @@
 # dependencies = ["faster-whisper>=1.2.1", "yt-dlp[default,curl-cffi]"]
 # ///
 import argparse
+import sys
 import tempfile
 from pathlib import Path
+
+from yt_dlp.utils import DownloadError
 
 from download import download_video
 from frames import extract_frames
@@ -16,8 +19,12 @@ def main() -> None:
     arguments = parse_arguments()
     work_dir = Path(tempfile.mkdtemp(prefix="claude-watch-"))
 
-    video = download_video(arguments.url, work_dir)
-    frames = extract_frames(video.path, work_dir / "frames")
+    try:
+        video = download_video(arguments.url, work_dir)
+    except DownloadError:
+        sys.exit(1)
+
+    frames = [] if video.slides else extract_frames(video.path, work_dir / "frames")
     transcript = transcribe(video.path, arguments.model, arguments.language)
 
     report_path = work_dir / "report.md"

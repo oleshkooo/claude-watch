@@ -3,6 +3,8 @@ from pathlib import Path
 
 from yt_dlp import YoutubeDL
 
+from tiktok import TikTokPostIE
+
 PREFERRED_RESOLUTION = 720
 
 
@@ -14,6 +16,7 @@ class Video:
     author: str
     description: str
     duration_seconds: float | None
+    slides: list[Path]
 
 
 def download_video(url: str, target_dir: Path) -> Video:
@@ -25,8 +28,11 @@ def download_video(url: str, target_dir: Path) -> Video:
         "noprogress": True,
         "logtostderr": True,
     }
-    with YoutubeDL(options) as downloader:
+    with YoutubeDL(options, auto_init=False) as downloader:
+        downloader.add_info_extractor(TikTokPostIE())
+        downloader.add_default_info_extractors()
         info = downloader.extract_info(url)
+        slides = save_slides(downloader, info.get("slide_urls", []), target_dir / "slides")
 
     return Video(
         path=Path(info["requested_downloads"][0]["filepath"]),
@@ -35,7 +41,18 @@ def download_video(url: str, target_dir: Path) -> Video:
         author=describe_author(info),
         description=info.get("description") or "",
         duration_seconds=info.get("duration"),
+        slides=slides,
     )
+
+
+def save_slides(downloader: YoutubeDL, urls: list[str], target_dir: Path) -> list[Path]:
+    target_dir.mkdir()
+    slides = []
+    for number, url in enumerate(urls, start=1):
+        slide = target_dir / f"{number:02d}.jpg"
+        slide.write_bytes(downloader.urlopen(url).read())
+        slides.append(slide)
+    return slides
 
 
 def describe_author(info: dict) -> str:
