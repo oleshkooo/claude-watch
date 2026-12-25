@@ -1,0 +1,6 @@
+{
+  "name": "claude-watch",
+  "description": "A plugin that lets Claude watch videos by link.",
+  "owner": { "name": "Oleh" },
+  "plugins": [{ "name": "claude-watch", "source": "./" }]
+}
