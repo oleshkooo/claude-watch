@@ -24,10 +24,10 @@ In Claude Code:
 
 ```text
 /plugin marketplace add oleshkooo/claude-watch
-/plugin install claude-watch@claude-watch
+/plugin install video-watch@claude-watch
 ```
 
-Then send a link, or run `/claude-watch:watch LINK`.
+Then send a link, or run `/video-watch:watch LINK`.
 
 ## Network access in the cloud
 

@@ -1,5 +1,5 @@
 {
-  "name": "claude-watch",
+  "name": "video-watch",
   "version": "0.1.0",
   "description": "Lets Claude watch a video by its link, TikTok first: frames, a timestamped transcript, the author and the caption.",
   "author": { "name": "Oleh", "url": "https://github.com/oleshkooo" },
