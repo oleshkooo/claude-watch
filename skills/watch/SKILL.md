@@ -35,7 +35,11 @@ allowed-tools: Bash, Read
   Correct them from the on-screen text, and say so when you are not sure.
 - The transcript can miss a phrase.
   When two lines are more than 1.5 seconds apart, look for captions in the frames between them, and say so when speech may be missing.
-- Music can come out as invented words.
+- A line marked `(unsure)` may be a song, noise or a wrong guess.
+  Do not rest an answer on it alone, and say it is unsure if you use it.
+- `(speech not recognized)` marks speech or singing that the script could not turn into text.
+  Look for captions in the frames of that time, and say that words are missing there; never say that nobody speaks.
+- Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.
 
 ## When it fails
@@ -44,7 +48,6 @@ allowed-tools: Bash, Read
   When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
   Do not look for a way around it.
 - `uv` or `ffmpeg` not found: tell the user to install it.
-- "TikTok shows this post only after login": tell the user just that.
+- "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
   Do not retry, and do not ask for their password or cookies.
-- TikTok refuses the video for another reason: it may be private, removed or closed to this region.
-  Say what the error says and stop after one retry.
+- "TikTok does not show this post here", or another refusal: say what the error says and stop after one retry.

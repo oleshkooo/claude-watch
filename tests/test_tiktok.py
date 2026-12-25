@@ -17,8 +17,22 @@ def test_finds_slides_only_in_a_photo_post():
     assert find_slide_urls({"video": {}}) == []
 
 
-def test_says_that_a_post_needs_login(monkeypatch):
-    monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, 10231))
+@pytest.mark.parametrize("status, reason", [
+    (10204, "may be removed"),
+    (10216, "is private"),
+    (10222, "is private"),
+    (10231, "only after login"),
+    (10999, "status 10999"),
+])
+def test_says_why_tiktok_refuses_a_post(monkeypatch, status, reason):
+    monkeypatch.setattr(TikTokIE, "_extract_web_data_and_status", lambda *_: ({}, status))
 
-    with pytest.raises(ExtractorError, match="only after login"):
+    with pytest.raises(ExtractorError, match=reason):
         TikTokPostIE()._extract_web_data_and_status("https://www.tiktok.com/@someone/video/123", "123")
+
+
+def test_gives_the_same_message_for_every_login_wall():
+    with pytest.raises(ExtractorError) as raised:
+        TikTokPostIE().raise_login_required("Log in for access")
+
+    assert raised.value.orig_msg == "TikTok shows this post only after login"
