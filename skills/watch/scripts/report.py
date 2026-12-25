@@ -1,0 +1,48 @@
+from download import Video
+from frames import Frame
+from transcript import Transcript
+
+
+def format_report(video: Video, frames: list[Frame], transcript: Transcript | None) -> str:
+    sections = [format_details(video), format_frames(frames), format_transcript(transcript)]
+    return "\n\n".join(sections) + "\n"
+
+
+def format_details(video: Video) -> str:
+    duration = "unknown" if video.duration_seconds is None else format_time(video.duration_seconds)
+    return "\n".join([
+        "# Video",
+        "",
+        f"- Link: {video.url}",
+        f"- Author: {video.author or 'unknown'}",
+        f"- Title: {video.title or 'none'}",
+        f"- Duration: {duration}",
+        "",
+        "## Description",
+        "",
+        video.description or "None.",
+    ])
+
+
+def format_frames(frames: list[Frame]) -> str:
+    lines = [f"- [{format_time(frame.seconds)}] {frame.path}" for frame in frames]
+    return "\n".join(["## Frames", "", *(lines or ["The file has no picture."])])
+
+
+def format_transcript(transcript: Transcript | None) -> str:
+    if transcript is None:
+        return "## Transcript\n\nThe file has no sound."
+    if not transcript.segments:
+        return "## Transcript\n\nNo speech found."
+
+    language = f"Language: {transcript.language} ({transcript.language_probability:.0%})"
+    lines = [
+        f"- [{format_time(segment.start_seconds)} - {format_time(segment.end_seconds)}] {segment.text}"
+        for segment in transcript.segments
+    ]
+    return "\n".join(["## Transcript", "", language, "", *lines])
+
+
+def format_time(seconds: float) -> str:
+    minutes, rest = divmod(seconds, 60)
+    return f"{int(minutes):02d}:{rest:04.1f}"
