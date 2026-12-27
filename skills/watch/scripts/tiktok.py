@@ -33,13 +33,13 @@ class TikTokPostIE(TikTokIE):
 
     def _parse_aweme_video_web(self, post, *arguments, **options):
         info = super()._parse_aweme_video_web(post, *arguments, **options)
-        formats = pick_formats_with_own_sound(info["formats"] or [])
+        formats = drop_music_track(info["formats"] or [])
         return {**info, "formats": formats, "slide_urls": find_slide_urls(post)}
 
 
-def pick_formats_with_own_sound(formats: list[dict]) -> list[dict]:
-    complete = [each for each in formats if "none" not in (each["vcodec"], each["acodec"])]
-    return complete or formats
+def drop_music_track(formats: list[dict]) -> list[dict]:
+    videos = [each for each in formats if each["vcodec"] != "none"]
+    return videos or formats
 
 
 def find_slide_urls(post: dict) -> list[str]:
