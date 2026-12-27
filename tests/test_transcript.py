@@ -1,10 +1,12 @@
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 import transcript
-from transcript import SAMPLE_RATE, Span, transcribe
+from transcript import SAMPLE_RATE, Span, Tracks, decode_audio, pick_tracks, transcribe
 
 
 class ScriptedModel:
@@ -23,7 +25,8 @@ def build_line(start, end, text, word_probabilities=(0.99,)):
 
 def given_recording(monkeypatch, seconds, speech, passes):
     monkeypatch.setattr(transcript, "has_stream", lambda *_: True)
-    monkeypatch.setattr(transcript, "decode_audio", lambda _: np.zeros(seconds * SAMPLE_RATE))
+    monkeypatch.setattr(transcript, "pick_tracks", lambda _: Tracks([0], skipped_count=0))
+    monkeypatch.setattr(transcript, "decode_audio", lambda *_: np.zeros(seconds * SAMPLE_RATE))
     monkeypatch.setattr(transcript, "find_speech", lambda _: speech)
     monkeypatch.setattr(transcript, "WhisperModel", lambda *_, **__: ScriptedModel(passes))
 
@@ -88,3 +91,42 @@ def test_marks_only_the_line_whose_words_are_doubtful(monkeypatch):
     given_recording(monkeypatch, 10, [Span(0, 10)], [only_pass])
 
     assert [line.is_unsure for line in transcribe(Path("video.mp4"), "any", None).segments] == [False, True]
+
+
+def test_hears_every_track_at_the_time_it_plays(tmp_path):
+    recording = tmp_path / "recording.mkv"
+    system_sound = ["-f", "lavfi", "-i", "anullsrc=duration=5"]
+    late_microphone = ["-itsoffset", "2", "-f", "lavfi", "-i", "sine=duration=1"]
+    subprocess.run(["ffmpeg", "-v", "error", *system_sound, *late_microphone, "-map", "0", "-map", "1", recording], check=True)
+
+    tracks = pick_tracks(recording)
+    audio = decode_audio(recording, tracks.chosen)
+
+    heard_seconds = np.flatnonzero(np.abs(audio) > 0.01) / SAMPLE_RATE
+    assert [heard_seconds[0], heard_seconds[-1]] == pytest.approx([2, 3], abs=0.1)
+
+
+def test_hears_only_the_first_of_several_translations(tmp_path):
+    film = tmp_path / "film.mkv"
+    voices = ["-f", "lavfi", "-i", "sine=duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
+    languages = ["-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=ukr"]
+    subprocess.run(["ffmpeg", "-v", "error", *voices, "-map", "0", "-map", "1", *languages, film], check=True)
+
+    assert pick_tracks(film) == Tracks([0], skipped_count=1)
+
+
+def test_counts_a_track_of_a_transport_stream_once(tmp_path):
+    recording = tmp_path / "recording.ts"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", recording], check=True)
+
+    assert pick_tracks(recording) == Tracks([0], skipped_count=0)
+
+
+def test_leaves_out_a_track_that_does_not_decode(tmp_path):
+    recording = tmp_path / "recording.mkv"
+    sounds = ["-f", "lavfi", "-i", "sine=duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
+    codecs = ["-c:a:0", "flac", "-c:a:1", "libvorbis"]
+    subprocess.run(["ffmpeg", "-v", "error", *sounds, "-map", "0", "-map", "1", *codecs, recording], check=True)
+    recording.write_bytes(recording.read_bytes().replace(b"A_VORBIS", b"A_XXXXXX"))
+
+    assert pick_tracks(recording) == Tracks([0], skipped_count=1)

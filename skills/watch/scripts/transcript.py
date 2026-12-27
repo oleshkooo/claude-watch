@@ -1,5 +1,5 @@
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
 
@@ -8,7 +8,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-from media import has_stream
+from media import can_decode, has_stream, probe
 
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
@@ -16,6 +16,7 @@ MIN_PAUSE_MS = 300
 MIN_SPEECH_SECONDS = 1
 MAX_GAP_ROUNDS = 3
 UNSURE_WORD_PROBABILITY = 0.85
+UNKNOWN_LANGUAGE = "und"
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,14 @@ class Transcript:
     language_probability: float | None
     segments: list[Segment]
     unrecognized: list[Span]
+    is_sound_readable: bool = True
+    skipped_track_count: int = 0
+
+
+@dataclass(frozen=True)
+class Tracks:
+    chosen: list[int]
+    skipped_count: int
 
 
 class Recognizer:
@@ -64,7 +73,16 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
     if not has_stream(video, "a"):
         return None
 
-    audio = decode_audio(video)
+    tracks = pick_tracks(video)
+    if not tracks.chosen:
+        return Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
+
+    audio = decode_audio(video, tracks.chosen)
+    transcript = transcribe_audio(audio, model_name, language)
+    return replace(transcript, skipped_track_count=tracks.skipped_count)
+
+
+def transcribe_audio(audio: np.ndarray, model_name: str, language: str | None) -> Transcript:
     speech = find_speech(audio)
     if not speech:
         return Transcript(language=None, language_probability=None, segments=[], unrecognized=[])
@@ -117,11 +135,25 @@ def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
     return [part for part in clipped if part.end_seconds > part.start_seconds]
 
 
-def decode_audio(video: Path) -> np.ndarray:
+def pick_tracks(video: Path) -> Tracks:
+    query = ["-select_streams", "a", "-show_entries", "stream=index:stream_tags=language"]
+    lines = [line.strip(",").split(",") for line in probe(video, *query).splitlines() if line]
+    language_by_track = {int(track): language[0] if language else UNKNOWN_LANGUAGE for track, *language in lines}
+
+    readable = [track for track in sorted(language_by_track) if can_decode(video, str(track))]
+    may_be_translations = any(language_by_track[track] != UNKNOWN_LANGUAGE for track in readable)
+    chosen = readable[:1] if may_be_translations else readable
+    return Tracks(chosen, skipped_count=len(language_by_track) - len(chosen))
+
+
+def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:
+    aligned = [f"[0:{track}]aresample=async=1:first_pts=0[track{track}]" for track in tracks]
+    labels = "".join(f"[track{track}]" for track in tracks)
+    mix = ";".join([*aligned, f"{labels}amix=inputs={len(tracks)}:normalize=0"])
     command = [
         "ffmpeg", "-v", "error",
         "-i", str(video),
-        "-map", "0:a:0",
+        "-filter_complex", mix,
         "-ac", "1",
         "-ar", str(SAMPLE_RATE),
         "-f", "f32le",

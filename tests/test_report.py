@@ -22,9 +22,12 @@ def test_lists_details_frames_and_speech_with_times():
 
 def test_tells_silence_missing_sound_and_unrecognized_speech_apart():
     silent = Transcript(None, None, [], [])
+    unreadable = Transcript(None, None, [], [], is_sound_readable=False)
     unrecognized = Transcript("uk", 0.5, [], [Span(0, 5)])
 
     assert "No speech found." in format_report(VIDEO, [], silent)
+    assert "ffmpeg cannot read it" in format_report(VIDEO, [], unreadable)
+    assert "not transcribed: 1.\n\nNo speech found." in format_report(VIDEO, [], replace(silent, skipped_track_count=1))
     assert "The file has no sound." in format_report(VIDEO, [], None)
     assert "No speech found." not in format_report(VIDEO, [], unrecognized)
 
@@ -40,3 +43,7 @@ def test_lists_the_slides_of_a_photo_post_in_order():
 
     assert "## Slides\n\n1. 01.jpg\n2. 02.jpg" in report
     assert "## Frames" not in report
+
+
+def test_names_the_time_of_a_brief_change_that_has_no_frame():
+    assert "- [00:04.0] brief change, no frame saved" in format_report(VIDEO, [Frame(None, 4.0)], None)

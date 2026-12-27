@@ -5,35 +5,58 @@ from itertools import pairwise
 from math import ceil
 from pathlib import Path
 
-from media import has_stream, read_duration
+from changes import find_brief_frames
+from media import FIRST_SIZE_FILTER, FIT_FILTER, FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, STEADY_FILTER, has_stream
 
 SCENE_CHANGE_SCORE = 0.3
 MAX_SECONDS_PER_FRAME = 3
 SECONDS_BEFORE_SCENE_END = 0.2
 MAX_FRAMES = 60
-MAX_FRAME_SIDE = 1024
+MAX_BRIEF_FRAMES = 30
+MAX_LISTED_BRIEF_CHANGES = 90
 FRAME_TIME_REGEX = re.compile(r"\[Parsed_showinfo.*? pts_time:\s*([\d.]+)")
 
 
 @dataclass(frozen=True)
 class Frame:
-    path: Path
+    path: Path | None
     seconds: float
 
 
-def extract_frames(video: Path, target_dir: Path) -> list[Frame]:
+def extract_frames(video: Path, duration: float, target_dir: Path) -> list[Frame]:
     if not has_stream(video, "v"):
         return []
 
+    numbers = choose_scene_frames(video, duration)
+    return save_frames(video, numbers, target_dir)
+
+
+def extract_recording_frames(video: Path, duration: float, target_dir: Path) -> list[Frame]:
+    if not has_stream(video, "v"):
+        return []
+
+    scene_numbers = choose_scene_frames(video, duration)
+    last_number = find_frame_number(duration)
+    numbers = [*scene_numbers, last_number]
+    brief_numbers = find_brief_frames(video, numbers)
+    saved = save_frames(video, [*numbers, *brief_numbers[:MAX_BRIEF_FRAMES]], target_dir)
+    left_out = [Frame(None, number / FRAMES_PER_SECOND) for number in brief_numbers[MAX_BRIEF_FRAMES:MAX_LISTED_BRIEF_CHANGES]]
+    return sorted([*saved, *left_out], key=lambda frame: frame.seconds)
+
+
+def choose_scene_frames(video: Path, duration: float) -> list[int]:
     cuts = find_scene_cuts(video)
-    duration = read_duration(video)
     moments = pick_moments(cuts, duration)
-    chosen_moments = pick_evenly(moments, MAX_FRAMES)
-    return save_frames(video, chosen_moments, target_dir)
+    return [find_frame_number(moment) for moment in pick_evenly(moments, MAX_FRAMES)]
+
+
+def find_frame_number(seconds: float) -> int:
+    return int(seconds * FRAMES_PER_SECOND)
 
 
 def find_scene_cuts(video: Path) -> list[float]:
-    return run_filter(video, f"select='gt(scene,{SCENE_CHANGE_SCORE})',showinfo", ["-f", "null", "-"])
+    cuts_filter = f"{FIRST_SIZE_FILTER},select='gt(scene,{SCENE_CHANGE_SCORE})',showinfo"
+    return run_filter(video, cuts_filter, ["-f", "null", "-"])
 
 
 def pick_moments(cuts: list[float], duration: float) -> list[float]:
@@ -54,20 +77,21 @@ def pick_evenly(moments: list[float], limit: int) -> list[float]:
     return [moments[round(index * step)] for index in range(limit)]
 
 
-def save_frames(video: Path, moments: list[float], target_dir: Path) -> list[Frame]:
+def save_frames(video: Path, numbers: list[int], target_dir: Path) -> list[Frame]:
     target_dir.mkdir()
-    is_chosen = "+".join(f"gte(t,{moment:.3f})*lt(prev_t,{moment:.3f})" for moment in moments)
-    fit = f"scale='min({MAX_FRAME_SIDE},iw)':'min({MAX_FRAME_SIDE},ih)':force_original_aspect_ratio=decrease"
+    chosen = "+".join(f"eq(n,{number})" for number in sorted(set(numbers)))
+    until_last = f"tpad=stop=-1:stop_mode=clone,trim=end_frame={max(numbers) + 1}"
     output = ["-fps_mode", "vfr", "-q:v", "3", str(target_dir / "%04d.jpg")]
-    times = run_filter(video, f"select='{is_chosen}',{fit},mpdecimate,showinfo", output)
+    times = run_filter(video, f"{STEADY_FILTER},{until_last},select='{chosen}',{FIT_FILTER},mpdecimate,showinfo", output)
 
     paths = sorted(target_dir.glob("*.jpg"))
     return [Frame(path, seconds) for path, seconds in zip(paths, times, strict=True)]
 
 
 def run_filter(video: Path, video_filter: str, output: list[str]) -> list[float]:
-    command = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(video), "-map", "0:v:0", "-vf", video_filter, *output]
-    result = subprocess.run(command, stderr=subprocess.PIPE, text=True)
+    source = [*KEEP_ONE_FILTER_GRAPH, "-i", str(video), "-map", "0:v:0"]
+    command = ["ffmpeg", "-hide_banner", "-nostats", *source, "-vf", video_filter, *output]
+    result = subprocess.run(command, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg could not read the frames:\n{result.stderr}")
 

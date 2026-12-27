@@ -1,7 +1,7 @@
 # claude-watch
 
-A Claude plugin that lets Claude watch a video by its link, TikTok first.
-Send a link, and Claude looks at the frames, reads what was said, and tells you what the video is about.
+A Claude plugin that lets Claude watch a video by its link, TikTok first, or from a file, such as a screen recording of a bug.
+Send a link or a file, and Claude looks at the frames, reads what was said, and tells you what the video is about.
 
 It is a plugin with one skill and a script, not an MCP server, and it needs no API keys.
 
@@ -33,8 +33,10 @@ When there is speech, the report also lists each phrase with its start and end t
 ## How it works
 
 1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads the video and reads the author and the description.
+   A file from your disk skips this step.
 2. ffmpeg finds the scene changes and takes a frame at the end of each scene, when its on-screen text is complete, and at least one every 3 seconds.
    Then it drops the frames that look almost the same, and keeps at most 60.
+   For a file it also takes up to 30 frames of things that show only briefly, such as an error message that disappears after two seconds, and lists the times of up to 60 more.
 3. [faster-whisper](https://github.com/SYSTRAN/faster-whisper) turns the speech into text with times, on your own machine.
 4. Claude reads the frames and the text, and answers.
 
@@ -58,7 +60,7 @@ In Claude Code:
 /plugin install video-watch@claude-watch
 ```
 
-Then send a link, or run `/video-watch:watch LINK` in Claude Code.
+Then send a link, attach a video file or give its path, or run `/video-watch:watch LINK_OR_PATH` in Claude Code.
 In the cloud, allow the hosts listed under [Network access](#network-access-in-the-cloud) first.
 
 ## Network access in the cloud
@@ -66,6 +68,8 @@ In the cloud, allow the hosts listed under [Network access](#network-access-in-t
 A cloud session reaches only the hosts its environment allows.
 Open the environment's settings, find Network access, and add these under Allowed domains.
 Leave the package managers box ticked, since uv downloads from PyPI.
+
+A video file needs no video hosts, only the speech models, and those only when someone speaks in it.
 
 For TikTok:
 
@@ -97,6 +101,11 @@ cdn-lfs-eu-1.hf.co
 - Tested on TikTok videos and photo posts, and on Ukrainian and Russian speech.
   yt-dlp supports many other sites, but YouTube is not tested yet.
 - Private posts, and posts that TikTok shows only after login, do not open; the script says which it is.
+- In a screen recording, a change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can be missed.
+  A recording longer than a few minutes gets fewer frames per minute, so cut it to the part that matters.
+- When the recorded window changes size, the frames keep the size it had at the start, so later text can look squeezed.
+- When a file has sound tracks marked with a language, only the first one is transcribed, and the report says how many were left out.
+  Tracks with no language set, such as a microphone and system sound, are heard together.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.
 - The first run is slower, since it downloads the packages and the speech model.
@@ -105,6 +114,7 @@ cdn-lfs-eu-1.hf.co
 
 ```bash
 uv run skills/watch/scripts/watch.py 'https://vt.tiktok.com/...'
+uv run skills/watch/scripts/watch.py recording.mp4
 ```
 
 It prints the path of a report with the details, the frames and the transcript.
