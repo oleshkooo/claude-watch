@@ -11,7 +11,7 @@ PREFERRED_RESOLUTION = 720
 @dataclass(frozen=True)
 class Video:
     path: Path
-    url: str
+    source: str
     title: str
     author: str
     description: str
@@ -36,7 +36,7 @@ def download_video(url: str, target_dir: Path) -> Video:
 
     return Video(
         path=Path(info["requested_downloads"][0]["filepath"]),
-        url=info.get("webpage_url") or url,
+        source=info.get("webpage_url") or url,
         title=info.get("title") or "",
         author=describe_author(info),
         description=info.get("description") or "",

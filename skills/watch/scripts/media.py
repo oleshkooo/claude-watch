@@ -1,5 +1,8 @@
+import re
 import subprocess
 from pathlib import Path
+
+NUMBER_REGEX = re.compile(r"-?\d+\.\d+")
 
 
 def has_stream(media: Path, stream_type: str) -> bool:
@@ -7,7 +10,14 @@ def has_stream(media: Path, stream_type: str) -> bool:
 
 
 def read_duration(media: Path) -> float:
-    return float(probe(media, "-show_entries", "format=duration"))
+    stated_duration = read_numbers(probe(media, "-show_entries", "format=duration"))
+    packet_times = read_numbers(probe(media, "-show_entries", "packet=pts_time"))
+    packet_span = max(packet_times, default=0) - min(packet_times, default=0)
+    return max([*stated_duration, packet_span])
+
+
+def read_numbers(probed: str) -> list[float]:
+    return [float(number) for number in NUMBER_REGEX.findall(probed)]
 
 
 def probe(media: Path, *query: str) -> str:
