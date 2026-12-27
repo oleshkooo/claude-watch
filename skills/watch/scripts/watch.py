@@ -34,7 +34,7 @@ def main() -> None:
 
     extract = extract_frames if from_link else extract_recording_frames
     frames = [] if video.slides else extract(video.path, video.duration_seconds, work_dir / "frames")
-    transcript = transcribe(video.path, arguments.model, arguments.language)
+    transcript = transcribe(video.path, arguments.model, arguments.language) if video.path else None
 
     report_path = work_dir / "report.md"
     report = format_report(video, frames, transcript)

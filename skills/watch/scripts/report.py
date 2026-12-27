@@ -4,10 +4,13 @@ from download import Video
 from frames import Frame
 from transcript import Segment, Span, Transcript
 
+NO_SOUND_GIVEN = "## Transcript\n\nThe site gave no sound for this post."
+
 
 def format_report(video: Video, frames: list[Frame], transcript: Transcript | None) -> str:
     pictures = format_slides(video.slides) if video.slides else format_frames(frames)
-    sections = [format_details(video), pictures, format_transcript(transcript)]
+    sound = format_transcript(transcript) if video.path else NO_SOUND_GIVEN
+    sections = [format_details(video), pictures, sound]
     return "\n\n".join(sections) + "\n"
 
 
@@ -18,12 +21,19 @@ def format_details(video: Video) -> str:
         f"- Source: {video.source}",
         f"- Author: {video.author or 'unknown'}",
         f"- Title: {video.title or 'none'}",
-        f"- Duration: {format_time(video.duration_seconds)}",
+        *format_duration(video),
         "",
         "## Description",
         "",
         video.description or "None.",
     ])
+
+
+def format_duration(video: Video) -> list[str]:
+    if video.duration_seconds is None:
+        return []
+
+    return [f"- Duration: {format_time(video.duration_seconds)}"]
 
 
 def format_slides(slides: list[Path]) -> str:

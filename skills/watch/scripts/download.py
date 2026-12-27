@@ -17,12 +17,12 @@ class SeveralVideos(Exception):
 
 @dataclass(frozen=True)
 class Video:
-    path: Path
+    path: Path | None
     source: str
     title: str
     author: str
     description: str
-    duration_seconds: float
+    duration_seconds: float | None
     slides: list[Path]
 
 
@@ -32,6 +32,13 @@ class OneVideoDownloader(YoutubeDL):
             raise SeveralVideos("This link leads to several videos, send a link to one of them")
 
         return super().process_ie_result(ie_result, *args, **options)
+
+    def process_video_result(self, info, *args, **options):
+        is_silent_photo_post = info.get("slide_urls") and not info.get("formats")
+        if is_silent_photo_post:
+            return info
+
+        return super().process_video_result(info, *args, **options)
 
 
 def download_video(url: str, target_dir: Path) -> Video:
@@ -50,14 +57,15 @@ def download_video(url: str, target_dir: Path) -> Video:
         info = downloader.extract_info(url)
         slides = save_slides(downloader, info.get("slide_urls", []), target_dir / "slides")
 
-    path = Path(info["requested_downloads"][0]["filepath"])
+    downloads = info.get("requested_downloads")
+    path = Path(downloads[0]["filepath"]) if downloads else None
     return Video(
         path=path,
         source=info.get("webpage_url") or url,
         title=info.get("title") or "",
         author=describe_author(info),
         description=info.get("description") or "",
-        duration_seconds=read_duration(path),
+        duration_seconds=read_duration(path) if path else None,
         slides=slides,
     )
 
