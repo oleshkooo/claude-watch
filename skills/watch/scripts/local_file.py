@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 
@@ -13,6 +14,8 @@ def open_file(name: str) -> Video:
     path = Path(name).expanduser().resolve()
     if not path.is_file():
         raise UnreadableFile(f"No such file: {path}")
+    if not os.access(path, os.R_OK):
+        raise UnreadableFile(f"No permission to read this file: {path}")
 
     try:
         is_media = has_stream(path, "v") or has_stream(path, "a")

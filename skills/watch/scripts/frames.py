@@ -34,7 +34,9 @@ def extract_recording_frames(video: Path, duration: float, target_dir: Path) -> 
     if not has_stream(video, "v"):
         return []
 
-    numbers = [*choose_scene_frames(video, duration), find_frame_number(duration)]
+    scene_numbers = choose_scene_frames(video, duration)
+    last_number = find_frame_number(duration)
+    numbers = [*scene_numbers, last_number]
     brief_numbers = find_brief_frames(video, numbers)
     return save_frames(video, [*numbers, *brief_numbers], target_dir)
 

@@ -67,11 +67,16 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
     if not has_stream(video, "a"):
         return None
 
+    unreadable = Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
     tracks = pick_tracks(video)
     if not tracks:
-        return Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
+        return unreadable
 
-    audio = decode_audio(video, tracks)
+    try:
+        audio = decode_audio(video, tracks)
+    except subprocess.CalledProcessError:
+        return unreadable
+
     speech = find_speech(audio)
     if not speech:
         return Transcript(language=None, language_probability=None, segments=[], unrecognized=[])
@@ -134,8 +139,8 @@ def pick_tracks(video: Path) -> list[int]:
             languages_by_track[track] = language[0] if language else UNKNOWN_LANGUAGE
 
     tracks = list(languages_by_track)
-    has_translations = len(set(languages_by_track.values()) - {UNKNOWN_LANGUAGE}) > 1
-    return tracks[:1] if has_translations else tracks
+    may_be_translations = any(language != UNKNOWN_LANGUAGE for language in languages_by_track.values())
+    return tracks[:1] if may_be_translations else tracks
 
 
 def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:

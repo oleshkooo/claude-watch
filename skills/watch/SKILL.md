@@ -15,6 +15,7 @@ allowed-tools: Bash, Read
     Write a single quote inside a path as `'\''`.
 
     It prints the path of `report.md`.
+    For a video longer than 15 minutes, run it in the background and wait for it to finish.
 
 2. Read the report: the author, the description, the list of frames and the transcript with times.
 3. Read every frame in the report, several in one turn.
@@ -31,7 +32,7 @@ allowed-tools: Bash, Read
 - When text is too small to read, cut that part out of the original at full size, and never guess it:
 
     ```bash
-    ffmpeg -y -reinit_filter 0 -i 'VIDEO' -vf 'scale=iw:ih,fps=10:start_time=0,tpad=stop=-1:stop_mode=clone,trim=start=SECONDS,crop=WIDTH:HEIGHT:X:Y' -frames:v 1 'REPORT_FOLDER/PART.png'
+    ffmpeg -y -reinit_filter 0 -i 'VIDEO' -map 0:v:0 -vf 'scale=iw:ih,fps=10:start_time=0,tpad=stop=-1:stop_mode=clone,trim=start=SECONDS,crop=WIDTH:HEIGHT:X:Y' -frames:v 1 'REPORT_FOLDER/PART.png'
     ```
 
     `VIDEO` is the file from the user, `REPORT_FOLDER` is the folder of `report.md`, and `WIDTH:HEIGHT:X:Y` are in pixels of the original, whose longer side can be larger than the 1024 pixels of a frame.
@@ -64,7 +65,7 @@ allowed-tools: Bash, Read
 - A proxy refusal, such as `403` on `CONNECT` or "Host not in allowlist": name the refused host and tell the user to add it under Allowed domains in the environment's Network access.
   When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
   Do not look for a way around it.
-- "No such file" or "ffmpeg cannot read this file": check the path, then tell the user just that.
+- "No such file", "No permission to read this file" or "ffmpeg cannot read this file": check the path, then tell the user just that.
 - `uv` or `ffmpeg` not found: tell the user to install it.
 - "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
   Do not retry, and do not ask for their password or cookies.
