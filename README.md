@@ -82,6 +82,17 @@ The first line covers the pages and the video files, nested hosts included.
 The second is for photo posts: it serves their slides and sound.
 A cloud session in the US needs only these two; TikTok may use other hosts elsewhere.
 
+For Instagram reels:
+
+```text
+*.instagram.com
+*.cdninstagram.com
+*.fbcdn.net
+```
+
+The first line covers the pages, the other two the video files.
+In our tests from a US cloud, the videos came from `*.cdninstagram.com` only; Instagram may use `*.fbcdn.net` elsewhere.
+
 For the speech models, the [list Hugging Face gives for firewalls](https://github.com/huggingface/hub-docs/blob/main/docs/hub/models-downloading.md#downloading-behind-a-proxy-or-firewall):
 
 ```text
@@ -98,9 +109,11 @@ cdn-lfs-eu-1.hf.co
 
 ## Limits
 
-- Tested on TikTok videos and photo posts, and on Ukrainian and Russian speech.
+- Tested on TikTok videos and photo posts, public Instagram reels, and Ukrainian and Russian speech.
   yt-dlp supports many other sites, but YouTube is not tested yet.
-- Private posts, and posts that TikTok shows only after login, do not open; the script says which it is.
+- Private posts, and posts that TikTok or Instagram shows only after login, do not open; the script says why when the site tells it.
+- From Instagram, only reels and posts with one video open, not posts with several photos or videos.
+  Instagram can limit how many posts one network opens without login; then try again later.
 - In a screen recording, a change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can be missed.
   A recording longer than a few minutes gets fewer frames per minute, so cut it to the part that matters.
 - When the recorded window changes size, the frames keep the size it had at the start, so later text can look squeezed.
@@ -134,4 +147,4 @@ Copyright (C) 2026 Oleh Khoma.
 You may use, change and share this plugin under the [GNU General Public License, version 3](LICENSE).
 If you share a changed version, you must keep the copyright notice and share its source code under the same license.
 
-This is a personal project, not made or endorsed by Anthropic or TikTok.
+This is a personal project, not made or endorsed by Anthropic, TikTok or Instagram.
