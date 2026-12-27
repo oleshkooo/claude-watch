@@ -24,6 +24,12 @@ def test_says_why_a_file_does_not_open(tmp_path):
 
     with pytest.raises(UnreadableFile, match="not a video"):
         open_file(str(note))
+    unknown_codec = tmp_path / "unknown.mkv"
+    source = ["-f", "lavfi", "-i", "color=white:size=320x240:duration=1", "-c:v", "libx264"]
+    subprocess.run(["ffmpeg", "-v", "error", *source, unknown_codec], check=True)
+    unknown_codec.write_bytes(unknown_codec.read_bytes().replace(b"V_MPEG4/ISO/AVC", b"V_XXXXX/XXX/XXX"))
+    with pytest.raises(UnreadableFile, match="cannot decode the picture"):
+        open_file(str(unknown_codec))
     with pytest.raises(UnreadableFile, match="No such file"):
         open_file(str(tmp_path / "missing.mp4"))
 

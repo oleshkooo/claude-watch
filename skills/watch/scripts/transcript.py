@@ -8,7 +8,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-from media import has_stream, probe
+from media import can_decode, has_stream, probe
 
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
@@ -140,15 +140,10 @@ def pick_tracks(video: Path) -> Tracks:
     lines = [line.strip(",").split(",") for line in probe(video, *query).splitlines() if line]
     language_by_track = {int(track): language[0] if language else UNKNOWN_LANGUAGE for track, *language in lines}
 
-    readable = [track for track in sorted(language_by_track) if can_decode(video, track)]
+    readable = [track for track in sorted(language_by_track) if can_decode(video, str(track))]
     may_be_translations = any(language_by_track[track] != UNKNOWN_LANGUAGE for track in readable)
     chosen = readable[:1] if may_be_translations else readable
     return Tracks(chosen, skipped_count=len(language_by_track) - len(chosen))
-
-
-def can_decode(video: Path, track: int) -> bool:
-    command = ["ffmpeg", "-v", "quiet", "-i", str(video), "-map", f"0:{track}", "-frames:a", "1", "-f", "null", "-"]
-    return subprocess.run(command).returncode == 0
 
 
 def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:

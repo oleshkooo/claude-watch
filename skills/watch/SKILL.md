@@ -71,7 +71,7 @@ allowed-tools: Bash, Read
 - A proxy refusal, such as `403` on `CONNECT` or "Host not in allowlist": name the refused host and tell the user to add it under Allowed domains in the environment's Network access.
   When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
   Do not look for a way around it.
-- "No such file", "No permission to read this file", "This file has neither picture nor sound" or "ffmpeg cannot read this file": check the path, then tell the user just that.
+- "No such file", "No permission to read this file", "This file has neither picture nor sound", "This ffmpeg cannot decode the picture of this file" or "ffmpeg cannot read this file": check the path, then tell the user just that.
 - `uv` or `ffmpeg` not found: tell the user to install it.
 - "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
   Do not retry, and do not ask for their password or cookies.

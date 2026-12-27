@@ -13,6 +13,11 @@ def has_stream(media: Path, stream_type: str) -> bool:
     return bool(probe(media, "-select_streams", stream_type, "-show_entries", "stream=index"))
 
 
+def can_decode(media: Path, stream: str) -> bool:
+    first_frame = ["-map", f"0:{stream}", "-frames", "1", "-f", "null", "-"]
+    return subprocess.run(["ffmpeg", "-v", "quiet", "-i", str(media), *first_frame]).returncode == 0
+
+
 def read_duration(media: Path) -> float:
     stated = probe(media, "-show_entries", "format=duration")
     played = measure_packet_span(media)

@@ -22,20 +22,21 @@ BUSY_WINDOW_CHECKS = 30
 
 
 def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:
-    all_changes = find_block_changes(video)
-    calm_changes = drop_busy_blocks(all_changes)
+    changes = find_block_changes(video)
+    changes_with_calm = mark_calm_blocks(changes)
     known_in_order = sorted(known_frames)
-    missed_blocks_by_frame = count_missed_blocks(calm_changes, known_in_order)
+    missed_blocks_by_frame = count_missed_blocks(changes_with_calm, known_in_order)
     return sorted(missed_blocks_by_frame, key=missed_blocks_by_frame.get, reverse=True)
 
 
-def drop_busy_blocks(all_changes: Iterator[np.ndarray]) -> Iterator[np.ndarray]:
+def mark_calm_blocks(all_changes: Iterator[np.ndarray]) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     recent_starts = deque(maxlen=BUSY_WINDOW_CHECKS)
     previous_changes = np.zeros(BLOCK_GRID, dtype=bool)
     for changes in all_changes:
         recent_starts.append(changes & ~previous_changes)
         previous_changes = changes
-        yield changes & (np.sum(recent_starts, axis=0) <= MAX_CALM_CHANGES)
+        is_calm = np.sum(recent_starts, axis=0) <= MAX_CALM_CHANGES
+        yield changes, is_calm
 
 
 def find_block_changes(video: Path) -> Iterator[np.ndarray]:
@@ -77,16 +78,18 @@ def replace_blocks(old: np.ndarray, new: np.ndarray, is_replaced: np.ndarray) ->
     return np.where(is_replaced[:, None, :, None], new, old)
 
 
-def count_missed_blocks(changes: Iterator[np.ndarray], known_frames: list[int]) -> dict[int, int]:
+def count_missed_blocks(
+    changes_with_calm: Iterator[tuple[np.ndarray, np.ndarray]], known_frames: list[int]
+) -> dict[int, int]:
     missed_blocks_by_frame = {}
     last_brief_frame = -1
     still_since = np.zeros(BLOCK_GRID, dtype=int)
-    for check, has_changed in enumerate(changes):
+    for check, (has_changed, is_calm) in enumerate(changes_with_calm):
         frame = check * FRAMES_PER_CHECK
         last_still_frame = frame - FRAMES_PER_CHECK
         last_known_frame = max([-1, *known_frames[:bisect_right(known_frames, last_still_frame)][-1:]])
         was_still = frame - still_since >= MIN_STILL_FRAMES
-        was_missed = has_changed & was_still & (still_since > max(last_known_frame, last_brief_frame))
+        was_missed = has_changed & is_calm & was_still & (still_since > max(last_known_frame, last_brief_frame))
         missed_count = np.count_nonzero(was_missed)
         if missed_count >= MIN_CHANGED_BLOCKS:
             missed_blocks_by_frame[last_still_frame] = missed_count
