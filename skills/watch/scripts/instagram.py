@@ -16,6 +16,7 @@ MESSAGES_BY_LOGIN_REASON = {
 class InstagramPostIE(InstagramIE):
     IE_NAME = "InstagramPost"
     _TESTS = []
+    _EMBED_REGEX = []
 
     def _real_extract(self, url):
         try:
@@ -29,6 +30,10 @@ class InstagramPostIE(InstagramIE):
             raise ExtractorError(SEVERAL_ITEMS_MESSAGE, expected=True)
 
         return info
+
+    @classmethod
+    def _extract_embed_urls(cls, *_):
+        return []
 
     def raise_login_required(self, reason="", *_, **__):
         messages = [message for sign, message in MESSAGES_BY_LOGIN_REASON.items() if sign in reason]

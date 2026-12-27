@@ -10,6 +10,10 @@ from tiktok import TikTokPostIE
 PREFERRED_RESOLUTION = 720
 
 
+class SeveralVideos(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class Video:
     path: Path
@@ -17,7 +21,7 @@ class Video:
     title: str
     author: str
     description: str
-    duration_seconds: float | None
+    duration_seconds: float
     slides: list[Path]
 
 
@@ -35,6 +39,9 @@ def download_video(url: str, target_dir: Path) -> Video:
         downloader.add_info_extractor(InstagramPostIE())
         downloader.add_default_info_extractors()
         info = downloader.extract_info(url)
+        if info.get("_type") == "playlist":
+            raise SeveralVideos(f"This link leads to several videos, send a link to one of them: {url}")
+
         slides = save_slides(downloader, info.get("slide_urls", []), target_dir / "slides")
 
     path = Path(info["requested_downloads"][0]["filepath"])
@@ -44,7 +51,7 @@ def download_video(url: str, target_dir: Path) -> Video:
         title=info.get("title") or "",
         author=describe_author(info),
         description=info.get("description") or "",
-        duration_seconds=info.get("duration") or read_duration(path),
+        duration_seconds=read_duration(path),
         slides=slides,
     )
 
