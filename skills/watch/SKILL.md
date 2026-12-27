@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Watch a video by its link or from a file and tell what it shows and says. Opens TikTok photo posts too. Use when the user shares a TikTok link or another video link and asks about it, asks to watch, summarize or transcribe it, or sends the link with no other words. Use it too when the user attaches a video file or gives its path, such as a screen recording of a bug.
+description: Watch a video by its link or from a file and tell what it shows and says. Opens TikTok photo posts and Instagram reels too. Use when the user shares a TikTok link, an Instagram reel or another video link and asks about it, asks to watch, summarize or transcribe it, or sends the link with no other words. Use it too when the user attaches a video file or gives its path, such as a screen recording of a bug.
 allowed-tools: Bash, Read
 ---
 
@@ -69,10 +69,12 @@ allowed-tools: Bash, Read
 ## When it fails
 
 - A proxy refusal, such as `403` on `CONNECT` or "Host not in allowlist": name the refused host and tell the user to add it under Allowed domains in the environment's Network access.
-  When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
+  When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post, and `*.instagram.com`, `*.cdninstagram.com` or `*.fbcdn.net` for a reel.
   Do not look for a way around it.
 - "No such file", "No permission to read this file", "This file has neither picture nor sound", "This ffmpeg cannot decode the picture of this file" or "ffmpeg cannot read this file": check the path, then tell the user just that.
 - `uv` or `ffmpeg` not found: tell the user to install it.
-- "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
+- "shows this post only after login" or "post or its account is private", from TikTok or Instagram: tell the user just that.
   Do not retry, and do not ask for their password or cookies.
-- "TikTok does not show this post here", or another refusal: say what the error says and stop after one retry.
+- "This Instagram post holds several photos or videos": say so, and offer to look at screenshots or a saved video instead.
+- "Instagram asks for login here": say that Instagram may be limiting this network, and stop. Later the same link may open.
+- "does not show this post here", or another refusal: say what the error says and stop after one retry.

@@ -3,6 +3,8 @@ from pathlib import Path
 
 from yt_dlp import YoutubeDL
 
+from instagram import InstagramPostIE
+from media import read_duration
 from tiktok import TikTokPostIE
 
 PREFERRED_RESOLUTION = 720
@@ -30,17 +32,19 @@ def download_video(url: str, target_dir: Path) -> Video:
     }
     with YoutubeDL(options, auto_init=False) as downloader:
         downloader.add_info_extractor(TikTokPostIE())
+        downloader.add_info_extractor(InstagramPostIE())
         downloader.add_default_info_extractors()
         info = downloader.extract_info(url)
         slides = save_slides(downloader, info.get("slide_urls", []), target_dir / "slides")
 
+    path = Path(info["requested_downloads"][0]["filepath"])
     return Video(
-        path=Path(info["requested_downloads"][0]["filepath"]),
+        path=path,
         source=info.get("webpage_url") or url,
         title=info.get("title") or "",
         author=describe_author(info),
         description=info.get("description") or "",
-        duration_seconds=info.get("duration"),
+        duration_seconds=info.get("duration") or read_duration(path),
         slides=slides,
     )
 
