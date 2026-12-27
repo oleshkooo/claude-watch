@@ -12,14 +12,13 @@ def format_report(video: Video, frames: list[Frame], transcript: Transcript | No
 
 
 def format_details(video: Video) -> str:
-    duration = "unknown" if video.duration_seconds is None else format_time(video.duration_seconds)
     return "\n".join([
         "# Video",
         "",
         f"- Source: {video.source}",
         f"- Author: {video.author or 'unknown'}",
         f"- Title: {video.title or 'none'}",
-        f"- Duration: {duration}",
+        f"- Duration: {format_time(video.duration_seconds)}",
         "",
         "## Description",
         "",

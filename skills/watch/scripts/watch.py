@@ -10,10 +10,9 @@ from pathlib import Path
 
 from yt_dlp.utils import DownloadError
 
-from download import download_video
+from download import SeveralVideos, download_video
 from frames import extract_frames, extract_recording_frames
 from local_file import UnreadableFile, open_file
-from media import read_duration
 from report import format_report
 from transcript import DEFAULT_MODEL, transcribe
 
@@ -30,12 +29,11 @@ def main() -> None:
         video = download_video(arguments.source, work_dir) if from_link else open_file(arguments.source)
     except DownloadError:
         sys.exit(1)
-    except UnreadableFile as error:
+    except (SeveralVideos, UnreadableFile) as error:
         sys.exit(f"ERROR: {error}")
 
     extract = extract_frames if from_link else extract_recording_frames
-    duration = read_duration(video.path) if from_link else video.duration_seconds
-    frames = [] if video.slides else extract(video.path, duration, work_dir / "frames")
+    frames = [] if video.slides else extract(video.path, video.duration_seconds, work_dir / "frames")
     transcript = transcribe(video.path, arguments.model, arguments.language)
 
     report_path = work_dir / "report.md"
