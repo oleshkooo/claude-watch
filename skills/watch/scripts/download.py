@@ -8,6 +8,7 @@ from media import read_duration
 from tiktok import TikTokPostIE
 
 PREFERRED_RESOLUTION = 720
+SEVERAL_VIDEOS_TYPES = {"playlist", "multi_video"}
 
 
 class SeveralVideos(Exception):
@@ -25,6 +26,14 @@ class Video:
     slides: list[Path]
 
 
+class OneVideoDownloader(YoutubeDL):
+    def process_ie_result(self, ie_result, *args, **options):
+        if ie_result.get("_type") in SEVERAL_VIDEOS_TYPES:
+            raise SeveralVideos("This link leads to several videos, send a link to one of them")
+
+        return super().process_ie_result(ie_result, *args, **options)
+
+
 def download_video(url: str, target_dir: Path) -> Video:
     options = {
         "outtmpl": str(target_dir / "video.%(ext)s"),
@@ -34,14 +43,11 @@ def download_video(url: str, target_dir: Path) -> Video:
         "noprogress": True,
         "logtostderr": True,
     }
-    with YoutubeDL(options, auto_init=False) as downloader:
+    with OneVideoDownloader(options, auto_init=False) as downloader:
         downloader.add_info_extractor(TikTokPostIE())
         downloader.add_info_extractor(InstagramPostIE())
         downloader.add_default_info_extractors()
         info = downloader.extract_info(url)
-        if info.get("_type") == "playlist":
-            raise SeveralVideos(f"This link leads to several videos, send a link to one of them: {url}")
-
         slides = save_slides(downloader, info.get("slide_urls", []), target_dir / "slides")
 
     path = Path(info["requested_downloads"][0]["filepath"])
