@@ -77,4 +77,6 @@ allowed-tools: Bash, Read
   Do not retry, and do not ask for their password or cookies.
 - "This Instagram post holds several photos or videos": say so, and offer to look at screenshots or a saved video instead.
 - "Instagram asks for login here": say that Instagram may be limiting this network, and stop. Later the same link may open.
+- "This link leads to several videos": ask for a link to one of them.
 - "does not show this post here", or another refusal: say what the error says and stop after one retry.
+  Never ask for a password or cookies, even when the error suggests it.
