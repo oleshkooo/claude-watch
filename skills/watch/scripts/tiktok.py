@@ -1,6 +1,7 @@
 from yt_dlp.extractor.tiktok import TikTokIE
 from yt_dlp.utils import ExtractorError
 
+UNPLAYABLE_CODEC = "bytevc2"
 LOGIN_REQUIRED_MESSAGE = "TikTok shows this post only after login"
 PRIVATE_MESSAGE = "This TikTok post or its account is private"
 UNAVAILABLE_MESSAGE = "TikTok does not show this post here: it may be removed, or closed to this region or network"
@@ -33,18 +34,19 @@ class TikTokPostIE(TikTokIE):
 
     def _parse_aweme_video_web(self, post, *arguments, **options):
         info = super()._parse_aweme_video_web(post, *arguments, **options)
-        formats = drop_added_music(info["formats"] or [], post)
+        formats = drop_music_track(info["formats"] or [])
         return {**info, "formats": formats, "slide_urls": find_slide_urls(post)}
 
 
-def drop_added_music(formats: list[dict], post: dict) -> list[dict]:
+def drop_music_track(formats: list[dict]) -> list[dict]:
     videos = [each for each in formats if each["vcodec"] != "none"]
-    has_video_with_sound = any(video["acodec"] != "none" for video in videos)
-    is_original_sound = (post.get("music") or {}).get("original", False)
-    if is_original_sound and not has_video_with_sound:
-        return formats
+    has_own_sound = any(plays_with_sound(video) for video in videos)
+    return videos if has_own_sound else formats
 
-    return videos or formats
+
+def plays_with_sound(video: dict) -> bool:
+    may_be_dead = video.get("__needs_testing", False)
+    return video["acodec"] != "none" and video["vcodec"] != UNPLAYABLE_CODEC and not may_be_dead
 
 
 def find_slide_urls(post: dict) -> list[str]:
