@@ -8,7 +8,6 @@ from media import read_duration
 from tiktok import TikTokPostIE
 
 PREFERRED_RESOLUTION = 720
-FORMATS_WITH_SOUND_FIRST = "bestvideo*+bestaudio/best/bestvideo*"
 SEVERAL_VIDEOS_TYPES = {"playlist", "multi_video"}
 
 
@@ -38,7 +37,6 @@ class OneVideoDownloader(YoutubeDL):
 def download_video(url: str, target_dir: Path) -> Video:
     options = {
         "outtmpl": str(target_dir / "video.%(ext)s"),
-        "format": FORMATS_WITH_SOUND_FIRST,
         "format_sort": [f"res:{PREFERRED_RESOLUTION}"],
         "noplaylist": True,
         "quiet": True,

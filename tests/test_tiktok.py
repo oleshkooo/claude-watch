@@ -2,7 +2,13 @@ import pytest
 from yt_dlp.extractor.tiktok import TikTokIE
 from yt_dlp.utils import ExtractorError
 
-from tiktok import TikTokPostIE, drop_music_track, find_slide_urls
+from tiktok import TikTokPostIE, drop_added_music, find_slide_urls
+
+COMPLETE = {"format_id": "h264", "vcodec": "h264", "acodec": "aac"}
+SILENT = {"format_id": "bytevc1", "vcodec": "h265", "acodec": "none"}
+MUSIC = {"format_id": "audio", "vcodec": "none", "acodec": "aac"}
+ADDED_MUSIC = {"music": {"original": False}}
+ORIGINAL_SOUND = {"music": {"original": True}}
 
 
 def test_opens_photo_links_as_well_as_video_links():
@@ -17,18 +23,12 @@ def test_finds_slides_only_in_a_photo_post():
     assert find_slide_urls({"video": {}}) == []
 
 
-def test_drops_the_music_track_of_a_video():
-    video = {"format_id": "h264", "vcodec": "h264", "acodec": "aac"}
-    silent = {"format_id": "bytevc1", "vcodec": "h265", "acodec": "none"}
-    music = {"format_id": "audio", "vcodec": "none", "acodec": "aac"}
-
-    assert drop_music_track([silent, video, music]) == [silent, video]
-
-
-def test_keeps_the_music_of_a_photo_post():
-    music = {"format_id": "audio", "vcodec": "none", "acodec": "aac"}
-
-    assert drop_music_track([music]) == [music]
+def test_drops_added_music_but_keeps_the_only_sound_of_a_post():
+    assert drop_added_music([SILENT, COMPLETE, MUSIC], ADDED_MUSIC) == [SILENT, COMPLETE]
+    assert drop_added_music([SILENT, COMPLETE, MUSIC], ORIGINAL_SOUND) == [SILENT, COMPLETE]
+    assert drop_added_music([SILENT, MUSIC], ADDED_MUSIC) == [SILENT]
+    assert drop_added_music([SILENT, MUSIC], ORIGINAL_SOUND) == [SILENT, MUSIC]
+    assert drop_added_music([MUSIC], ADDED_MUSIC) == [MUSIC]
 
 
 @pytest.mark.parametrize("status, reason", [
