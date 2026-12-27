@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 from yt_dlp import YoutubeDL
+from yt_dlp.networking.exceptions import RequestError
 
 from instagram import InstagramPostIE
 from media import read_duration
@@ -12,6 +14,10 @@ SEVERAL_VIDEOS_TYPES = {"playlist", "multi_video"}
 
 
 class SeveralVideos(Exception):
+    pass
+
+
+class SlideRefused(Exception):
     pass
 
 
@@ -75,9 +81,16 @@ def save_slides(downloader: YoutubeDL, urls: list[str], target_dir: Path) -> lis
     slides = []
     for number, url in enumerate(urls, start=1):
         slide = target_dir / f"{number:02d}.jpg"
-        slide.write_bytes(downloader.urlopen(url).read())
+        slide.write_bytes(fetch_slide(downloader, url))
         slides.append(slide)
     return slides
+
+
+def fetch_slide(downloader: YoutubeDL, url: str) -> bytes:
+    try:
+        return downloader.urlopen(url).read()
+    except RequestError as error:
+        raise SlideRefused(f"Cannot download a slide from {urlparse(url).hostname}: {error}") from error
 
 
 def describe_author(info: dict) -> str:
