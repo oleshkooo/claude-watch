@@ -41,12 +41,16 @@ def test_looks_at_the_end_of_a_scene_when_its_text_is_complete():
     assert pick_moments([1.0, 2.0], 8.0) == pytest.approx([0.8, 1.8, 4.8, 7.8])
 
 
-def test_catches_a_message_that_shows_between_two_frames_of_a_recording(tmp_path):
-    recording = given_recording_with_message(tmp_path / "recording.mp4", start=3.5, end=4.9)
+def test_catches_a_message_between_two_frames_while_something_else_keeps_moving(tmp_path):
+    still = given_recording_with_message(tmp_path / "still.mp4", start=3.5, end=4.9)
+    recording = tmp_path / "recording.mp4"
+    moving_corner = ["-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=9"]
+    in_corner = ["-filter_complex", "[0][1]overlay=x=0:y=600"]
+    subprocess.run(["ffmpeg", "-v", "error", "-i", still, *moving_corner, *in_corner, recording], check=True)
 
     frames = extract_recording_frames(recording, tmp_path / "frames")
 
-    assert [frame.seconds for frame in frames] == pytest.approx([2.8, 4.7, 5.8], abs=0.15)
+    assert [frame.seconds for frame in frames] == pytest.approx([2.8, 4.8, 5.8, 8.8, 9.0], abs=0.15)
 
 
 def test_shows_the_last_state_of_a_recording_that_stores_only_changes(tmp_path):

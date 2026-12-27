@@ -5,22 +5,15 @@ from itertools import pairwise
 from math import ceil
 from pathlib import Path
 
-from media import has_stream, read_duration
+from changes import find_brief_frames
+from media import FRAMES_PER_SECOND, STEADY_FILTER, has_stream, read_duration
 
 SCENE_CHANGE_SCORE = 0.3
 MAX_SECONDS_PER_FRAME = 3
 SECONDS_BEFORE_SCENE_END = 0.2
 MAX_FRAMES = 60
 MAX_BRIEF_FRAMES = 30
-MIN_STILL_SECONDS = 0.6
-SECONDS_BEFORE_STILL_END = 0.3
-CHANGE_CHECKS_PER_SECOND = 5
-CHANGED_BLOCK_DIFFERENCE = 64 * 12
-LARGEST_BLOCK_DIFFERENCE = 64 * 255
-CHANGED_PICTURE_SHARE = 0.02
-FRAMES_PER_SECOND = 10
 MAX_FRAME_SIDE = 1024
-FIT_FILTER = f"scale='min({MAX_FRAME_SIDE},iw)':'min({MAX_FRAME_SIDE},ih)':force_original_aspect_ratio=decrease"
 FRAME_TIME_REGEX = re.compile(r"\[Parsed_showinfo.*? pts_time:\s*([\d.]+)")
 
 
@@ -35,8 +28,8 @@ def extract_frames(video: Path, target_dir: Path) -> list[Frame]:
         return []
 
     duration = read_duration(video)
-    moments = choose_scene_moments(video, duration)
-    return save_frames(video, moments, target_dir)
+    numbers = choose_scene_frames(video, duration)
+    return save_frames(video, numbers, target_dir)
 
 
 def extract_recording_frames(video: Path, target_dir: Path) -> list[Frame]:
@@ -44,17 +37,20 @@ def extract_recording_frames(video: Path, target_dir: Path) -> list[Frame]:
         return []
 
     duration = read_duration(video)
-    moments = choose_scene_moments(video, duration)
-    changes = find_picture_changes(video)
-    brief_moments = pick_brief_moments(changes, duration, moments)
-    chosen_brief_moments = pick_evenly(brief_moments, MAX_BRIEF_FRAMES)
-    return save_frames(video, [*moments, *chosen_brief_moments, duration], target_dir)
+    numbers = [*choose_scene_frames(video, duration), find_frame_number(duration)]
+    brief_numbers = find_brief_frames(video, numbers)
+    chosen_brief_numbers = pick_evenly(brief_numbers, MAX_BRIEF_FRAMES)
+    return save_frames(video, [*numbers, *chosen_brief_numbers], target_dir)
 
 
-def choose_scene_moments(video: Path, duration: float) -> list[float]:
+def choose_scene_frames(video: Path, duration: float) -> list[int]:
     cuts = find_scene_cuts(video)
     moments = pick_moments(cuts, duration)
-    return pick_evenly(moments, MAX_FRAMES)
+    return [find_frame_number(moment) for moment in pick_evenly(moments, MAX_FRAMES)]
+
+
+def find_frame_number(seconds: float) -> int:
+    return int(seconds * FRAMES_PER_SECOND)
 
 
 def find_scene_cuts(video: Path) -> list[float]:
@@ -71,23 +67,7 @@ def pick_moments(cuts: list[float], duration: float) -> list[float]:
     return moments
 
 
-def find_picture_changes(video: Path) -> list[float]:
-    drop_unchanged = (
-        f"mpdecimate=hi={LARGEST_BLOCK_DIFFERENCE}:lo={CHANGED_BLOCK_DIFFERENCE}:frac={CHANGED_PICTURE_SHARE}"
-    )
-    checks = f"fps={CHANGE_CHECKS_PER_SECOND}:start_time=0"
-    return run_filter(video, f"{checks},{FIT_FILTER},{drop_unchanged},showinfo", ["-f", "null", "-"])
-
-
-def pick_brief_moments(changes: list[float], duration: float, known_moments: list[float]) -> list[float]:
-    return [
-        end - SECONDS_BEFORE_STILL_END
-        for start, end in pairwise([*changes, duration])
-        if end - start >= MIN_STILL_SECONDS and not any(start <= moment < end for moment in known_moments)
-    ]
-
-
-def pick_evenly(moments: list[float], limit: int) -> list[float]:
+def pick_evenly(moments: list, limit: int) -> list:
     if len(moments) <= limit:
         return moments
 
@@ -95,13 +75,13 @@ def pick_evenly(moments: list[float], limit: int) -> list[float]:
     return [moments[round(index * step)] for index in range(limit)]
 
 
-def save_frames(video: Path, moments: list[float], target_dir: Path) -> list[Frame]:
+def save_frames(video: Path, numbers: list[int], target_dir: Path) -> list[Frame]:
     target_dir.mkdir()
-    numbers = {int(moment * FRAMES_PER_SECOND) for moment in moments}
-    is_chosen = "+".join(f"eq(n,{number})" for number in sorted(numbers))
-    steady = f"fps={FRAMES_PER_SECOND}:start_time=0,tpad=stop_mode=clone:stop_duration={max(moments) + 1:.1f}"
+    chosen = "+".join(f"eq(n,{number})" for number in sorted(set(numbers)))
+    until_last = f"tpad=stop=-1:stop_mode=clone,trim=end_frame={max(numbers) + 1}"
+    fit = f"scale='min({MAX_FRAME_SIDE},iw)':'min({MAX_FRAME_SIDE},ih)':force_original_aspect_ratio=decrease"
     output = ["-fps_mode", "vfr", "-q:v", "3", str(target_dir / "%04d.jpg")]
-    times = run_filter(video, f"{steady},select='{is_chosen}',{FIT_FILTER},mpdecimate,showinfo", output)
+    times = run_filter(video, f"{STEADY_FILTER},{until_last},select='{chosen}',{fit},mpdecimate,showinfo", output)
 
     paths = sorted(target_dir.glob("*.jpg"))
     return [Frame(path, seconds) for path, seconds in zip(paths, times, strict=True)]

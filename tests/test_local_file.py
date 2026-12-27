@@ -3,6 +3,7 @@ import subprocess
 import pytest
 
 from local_file import UnreadableFile, open_file
+from watch import is_link
 
 
 def test_opens_a_recording_that_states_no_duration(tmp_path):
@@ -25,3 +26,12 @@ def test_says_why_a_file_does_not_open(tmp_path):
         open_file(str(note))
     with pytest.raises(UnreadableFile, match="No such file"):
         open_file(str(tmp_path / "missing.mp4"))
+
+
+def test_tells_a_file_in_a_folder_with_a_dot_from_a_link_without_a_scheme(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "recordings.v2").mkdir()
+    (tmp_path / "recordings.v2/bug.mp4").touch()
+
+    assert not is_link("recordings.v2/bug.mp4")
+    assert is_link("example.com/video/1")

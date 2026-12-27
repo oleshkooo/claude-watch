@@ -31,11 +31,11 @@ allowed-tools: Bash, Read
 - When text is too small to read, cut that part out of the original at full size, and never guess it:
 
     ```bash
-    ffmpeg -i 'VIDEO' -vf 'fps=10:start_time=0,trim=start=SECONDS,crop=WIDTH:HEIGHT:X:Y' -frames:v 1 PART.png
+    ffmpeg -i 'VIDEO' -vf 'fps=10:start_time=0,tpad=stop=-1:stop_mode=clone,trim=start=SECONDS,crop=WIDTH:HEIGHT:X:Y' -frames:v 1 PART.png
     ```
 
     `VIDEO` is the file from the user, and `WIDTH:HEIGHT:X:Y` are in pixels of the original, whose longer side can be larger than the 1024 pixels of a frame.
-- A change that shows for less than about a second, or a very small one, can fall between the frames.
+- A change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can fall between the frames.
   When the user speaks of something you do not see, look at more moments with the same command before you say it is not there.
 
 ## Options
