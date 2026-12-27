@@ -40,7 +40,7 @@ def main() -> None:
 
     report_path = work_dir / "report.md"
     report = format_report(video, frames, transcript)
-    report_path.write_text(report, encoding="utf-8")
+    report_path.write_text(report, encoding="utf-8", errors="replace")
     print(report_path)
 
 

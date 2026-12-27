@@ -1,4 +1,5 @@
 import subprocess
+from bisect import bisect_right
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -16,6 +17,7 @@ BRIGHTNESS_SIZE = CANVAS_SIDE * CANVAS_SIDE
 COLOR_SIZE = BRIGHTNESS_SIZE // 4
 CHANGED_BLOCK_DIFFERENCE = 12
 MIN_CHANGED_BLOCKS = 10
+MAX_BRIEF_FRAMES = 30
 MIN_BUSY_CHANGES = 6
 CHECKS_PER_CALM_CHANGE = 10
 
@@ -31,7 +33,8 @@ def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:
 
     is_calm = change_starts <= max(MIN_BUSY_CHANGES, len(packed_changes) / CHECKS_PER_CALM_CHANGE)
     calm_changes = (unpack_blocks(packed) & is_calm for packed in packed_changes)
-    return pick_brief_frames(calm_changes, known_frames)
+    missed_blocks_by_frame = count_missed_blocks(calm_changes, sorted(known_frames))
+    return sorted(missed_blocks_by_frame, key=missed_blocks_by_frame.get, reverse=True)[:MAX_BRIEF_FRAMES]
 
 
 def find_block_changes(video: Path) -> Iterator[np.ndarray]:
@@ -77,16 +80,19 @@ def unpack_blocks(packed: np.ndarray) -> np.ndarray:
     return np.unpackbits(packed).reshape(BLOCK_GRID).astype(bool)
 
 
-def pick_brief_frames(changes: Iterator[np.ndarray], known_frames: list[int]) -> list[int]:
-    brief_frames = []
+def count_missed_blocks(changes: Iterator[np.ndarray], known_frames: list[int]) -> dict[int, int]:
+    missed_blocks_by_frame = {}
+    last_brief_frame = -1
     still_since = np.zeros(BLOCK_GRID, dtype=int)
     for check, has_changed in enumerate(changes):
         frame = check * FRAMES_PER_CHECK
         last_still_frame = frame - FRAMES_PER_CHECK
-        seen_frames = [seen for seen in [*known_frames, *brief_frames] if seen <= last_still_frame]
+        last_known_frame = max([-1, *known_frames[:bisect_right(known_frames, last_still_frame)][-1:]])
         was_still = frame - still_since >= MIN_STILL_FRAMES
-        was_missed = has_changed & was_still & (still_since > max(seen_frames, default=-1))
-        if np.count_nonzero(was_missed) >= MIN_CHANGED_BLOCKS:
-            brief_frames.append(last_still_frame)
+        was_missed = has_changed & was_still & (still_since > max(last_known_frame, last_brief_frame))
+        missed_count = np.count_nonzero(was_missed)
+        if missed_count >= MIN_CHANGED_BLOCKS:
+            missed_blocks_by_frame[last_still_frame] = missed_count
+            last_brief_frame = last_still_frame
         still_since[has_changed] = frame
-    return brief_frames
+    return missed_blocks_by_frame

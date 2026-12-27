@@ -22,9 +22,11 @@ def test_lists_details_frames_and_speech_with_times():
 
 def test_tells_silence_missing_sound_and_unrecognized_speech_apart():
     silent = Transcript(None, None, [], [])
+    unreadable = Transcript(None, None, [], [], is_sound_readable=False)
     unrecognized = Transcript("uk", 0.5, [], [Span(0, 5)])
 
     assert "No speech found." in format_report(VIDEO, [], silent)
+    assert "ffmpeg cannot read it" in format_report(VIDEO, [], unreadable)
     assert "The file has no sound." in format_report(VIDEO, [], None)
     assert "No speech found." not in format_report(VIDEO, [], unrecognized)
 

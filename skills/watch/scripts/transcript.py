@@ -8,7 +8,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-from media import probe
+from media import has_stream, probe
 
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
@@ -40,6 +40,7 @@ class Transcript:
     language_probability: float | None
     segments: list[Segment]
     unrecognized: list[Span]
+    is_sound_readable: bool = True
 
 
 class Recognizer:
@@ -63,9 +64,12 @@ class Recognizer:
 
 
 def transcribe(video: Path, model_name: str, language: str | None) -> Transcript | None:
+    if not has_stream(video, "a"):
+        return None
+
     tracks = pick_tracks(video)
     if not tracks:
-        return None
+        return Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
 
     audio = decode_audio(video, tracks)
     speech = find_speech(audio)

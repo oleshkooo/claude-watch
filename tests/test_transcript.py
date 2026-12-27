@@ -24,6 +24,7 @@ def build_line(start, end, text, word_probabilities=(0.99,)):
 
 
 def given_recording(monkeypatch, seconds, speech, passes):
+    monkeypatch.setattr(transcript, "has_stream", lambda *_: True)
     monkeypatch.setattr(transcript, "pick_tracks", lambda _: [0])
     monkeypatch.setattr(transcript, "decode_audio", lambda *_: np.zeros(seconds * SAMPLE_RATE))
     monkeypatch.setattr(transcript, "find_speech", lambda _: speech)

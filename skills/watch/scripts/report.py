@@ -40,6 +40,8 @@ def format_frames(frames: list[Frame]) -> str:
 def format_transcript(transcript: Transcript | None) -> str:
     if transcript is None:
         return "## Transcript\n\nThe file has no sound."
+    if not transcript.is_sound_readable:
+        return "## Transcript\n\nThe file has sound, but ffmpeg cannot read it."
     if not transcript.segments and not transcript.unrecognized:
         return "## Transcript\n\nNo speech found."
 

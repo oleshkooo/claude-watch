@@ -105,6 +105,7 @@ cdn-lfs-eu-1.hf.co
   A recording longer than a few minutes gets fewer frames per minute, so cut it to the part that matters.
 - When the recorded window changes size, the frames keep the size it had at the start, so later text can look squeezed.
 - When a file has sound tracks in different languages, only the first one is transcribed.
+  Tracks with no language set, such as a microphone and system sound, are heard together.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.
 - The first run is slower, since it downloads the packages and the speech model.

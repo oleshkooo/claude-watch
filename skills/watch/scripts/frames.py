@@ -12,7 +12,6 @@ SCENE_CHANGE_SCORE = 0.3
 MAX_SECONDS_PER_FRAME = 3
 SECONDS_BEFORE_SCENE_END = 0.2
 MAX_FRAMES = 60
-MAX_BRIEF_FRAMES = 30
 MAX_FRAME_SIDE = 1024
 FRAME_TIME_REGEX = re.compile(r"\[Parsed_showinfo.*? pts_time:\s*([\d.]+)")
 
@@ -37,8 +36,7 @@ def extract_recording_frames(video: Path, duration: float, target_dir: Path) -> 
 
     numbers = [*choose_scene_frames(video, duration), find_frame_number(duration)]
     brief_numbers = find_brief_frames(video, numbers)
-    chosen_brief_numbers = pick_evenly(brief_numbers, MAX_BRIEF_FRAMES)
-    return save_frames(video, [*numbers, *chosen_brief_numbers], target_dir)
+    return save_frames(video, [*numbers, *brief_numbers], target_dir)
 
 
 def choose_scene_frames(video: Path, duration: float) -> list[int]:
@@ -66,7 +64,7 @@ def pick_moments(cuts: list[float], duration: float) -> list[float]:
     return moments
 
 
-def pick_evenly(moments: list, limit: int) -> list:
+def pick_evenly(moments: list[float], limit: int) -> list[float]:
     if len(moments) <= limit:
         return moments
 
