@@ -104,14 +104,14 @@ def test_catches_a_message_that_shows_again_and_again_in_a_short_recording(tmp_p
     assert any(0.9 <= frame.seconds <= 1.9 for frame in frames)
 
 
-def test_catches_a_message_where_a_spinner_was_before(tmp_path):
+def test_catches_a_message_that_replaces_a_spinner(tmp_path):
     recording = tmp_path / "recording.mp4"
     screen = "color=white:size=320x240:rate=10:duration=18"
-    spinner = "drawbox=x=100:y=80:w=100:h=60:color=gray:t=fill:enable='lt(t,6)*lt(mod(t,0.8),0.4)'"
-    message = "drawbox=x=100:y=80:w=100:h=60:color=red:t=fill:enable='between(t,12.0,13.4)'"
+    spinner = "drawbox=x=100:y=80:w=100:h=60:color=gray:t=fill:enable='lt(t,6.2)*lt(mod(t,0.8),0.4)'"
+    message = "drawbox=x=100:y=80:w=100:h=60:color=red:t=fill:enable='between(t,6.2,8.6)'"
     source = ["-f", "lavfi", "-i", screen, "-vf", f"{spinner},{message}"]
     subprocess.run(["ffmpeg", "-v", "error", *source, recording], check=True)
 
     frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
 
-    assert any(12.0 <= frame.seconds <= 13.4 for frame in frames)
+    assert any(6.2 <= frame.seconds <= 8.6 for frame in frames)

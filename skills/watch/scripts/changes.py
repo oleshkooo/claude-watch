@@ -10,6 +10,7 @@ from media import FIT_FILTER, FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, MAX_FRAM
 
 FRAMES_PER_CHECK = 2
 MIN_STILL_FRAMES = round(0.6 * FRAMES_PER_SECOND)
+CLEARLY_STILL_FRAMES = round(1.4 * FRAMES_PER_SECOND)
 BLOCKS_PER_SIDE = 128
 BLOCK_GRID = (BLOCKS_PER_SIDE, BLOCKS_PER_SIDE)
 BLOCK_COUNT = BLOCKS_PER_SIDE * BLOCKS_PER_SIDE
@@ -88,8 +89,9 @@ def count_missed_blocks(
         frame = check * FRAMES_PER_CHECK
         last_still_frame = frame - FRAMES_PER_CHECK
         last_known_frame = max([-1, *known_frames[:bisect_right(known_frames, last_still_frame)][-1:]])
-        was_still = frame - still_since >= MIN_STILL_FRAMES
-        was_missed = has_changed & is_calm & was_still & (still_since > max(last_known_frame, last_brief_frame))
+        still_frames = frame - still_since
+        was_still = (is_calm & (still_frames >= MIN_STILL_FRAMES)) | (still_frames >= CLEARLY_STILL_FRAMES)
+        was_missed = has_changed & was_still & (still_since > max(last_known_frame, last_brief_frame))
         missed_count = np.count_nonzero(was_missed)
         if missed_count >= MIN_CHANGED_BLOCKS:
             missed_blocks_by_frame[last_still_frame] = missed_count
