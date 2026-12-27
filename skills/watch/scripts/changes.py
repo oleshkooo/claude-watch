@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from media import FRAMES_PER_SECOND, STEADY_FILTER
+from media import FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, STEADY_FILTER
 
 FRAMES_PER_CHECK = 2
 MIN_STILL_FRAMES = round(0.6 * FRAMES_PER_SECOND)
@@ -19,7 +19,8 @@ CHECKS_PER_CALM_CHANGE = 10
 
 def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:
     changes = find_changed_blocks(video)
-    is_calm = changes.sum(axis=0) <= max(MIN_BUSY_CHANGES, len(changes) / CHECKS_PER_CALM_CHANGE)
+    change_starts = changes[1:] & ~changes[:-1]
+    is_calm = change_starts.sum(axis=0) <= max(MIN_BUSY_CHANGES, len(changes) / CHECKS_PER_CALM_CHANGE)
     return pick_brief_frames(changes & is_calm, known_frames)
 
 
@@ -30,9 +31,12 @@ def find_changed_blocks(video: Path) -> np.ndarray:
         if reference is None:
             reference = canvas
         has_changed = measure_block_differences(canvas, reference) > CHANGED_BLOCK_DIFFERENCE
+        changes.append(has_changed)
+        if not has_changed.any():
+            continue
+
         changed_pixels = has_changed.repeat(BLOCK_SIDE, axis=0).repeat(BLOCK_SIDE, axis=1)
         reference = np.where(changed_pixels, canvas, reference)
-        changes.append(has_changed)
     return np.array(changes, dtype=bool).reshape(-1, BLOCKS_PER_SIDE, BLOCKS_PER_SIDE)
 
 
@@ -55,10 +59,12 @@ def read_canvases(video: Path) -> Iterator[np.ndarray]:
     fit = f"scale={CANVAS_SIDE}:{CANVAS_SIDE}:force_original_aspect_ratio=decrease,pad={CANVAS_SIDE}:{CANVAS_SIDE}"
     checks = f"{STEADY_FILTER},select='not(mod(n,{FRAMES_PER_CHECK}))',{fit},format=gray"
     output = ["-fps_mode", "passthrough", "-f", "rawvideo", "-"]
-    command = ["ffmpeg", "-v", "error", "-i", str(video), "-map", "0:v:0", "-vf", checks, *output]
+    command = ["ffmpeg", "-v", "error", *KEEP_ONE_FILTER_GRAPH, "-i", str(video), "-map", "0:v:0", "-vf", checks, *output]
     with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
         while pixels := decoder.stdout.read(CANVAS_SIDE * CANVAS_SIDE):
             yield np.frombuffer(pixels, dtype=np.uint8).reshape(CANVAS_SIDE, CANVAS_SIDE).astype(np.int16)
+    if decoder.returncode != 0:
+        raise RuntimeError("ffmpeg could not read the whole picture to look for brief changes")
 
 
 def measure_block_differences(canvas: np.ndarray, reference: np.ndarray) -> np.ndarray:

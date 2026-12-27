@@ -2,7 +2,9 @@ import subprocess
 from pathlib import Path
 
 FRAMES_PER_SECOND = 10
-STEADY_FILTER = f"fps={FRAMES_PER_SECOND}:start_time=0"
+FIRST_SIZE_FILTER = "scale=iw:ih"
+STEADY_FILTER = f"{FIRST_SIZE_FILTER},fps={FRAMES_PER_SECOND}:start_time=0"
+KEEP_ONE_FILTER_GRAPH = ["-reinit_filter", "0"]
 
 
 def has_stream(media: Path, stream_type: str) -> bool:

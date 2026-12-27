@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from frames import extract_frames, extract_recording_frames, pick_evenly, pick_moments
+from media import read_duration
 
 
 def given_video(path: Path, *colors_with_seconds: tuple[str, int]) -> Path:
@@ -27,7 +28,7 @@ def given_recording_with_message(path: Path, start: float, end: float) -> Path:
 def test_keeps_one_frame_per_scene_and_drops_repeats(tmp_path):
     video = given_video(tmp_path / "video.mp4", ("red", 7), ("blue", 2), ("green", 4))
 
-    frames = extract_frames(video, tmp_path / "frames")
+    frames = extract_frames(video, read_duration(video), tmp_path / "frames")
 
     assert [frame.seconds for frame in frames] == pytest.approx([2.1, 8.8, 10.8], abs=0.15)
     assert all(frame.path.exists() for frame in frames)
@@ -48,7 +49,7 @@ def test_catches_a_message_between_two_frames_while_something_else_keeps_moving(
     in_corner = ["-filter_complex", "[0][1]overlay=x=0:y=600"]
     subprocess.run(["ffmpeg", "-v", "error", "-i", still, *moving_corner, *in_corner, recording], check=True)
 
-    frames = extract_recording_frames(recording, tmp_path / "frames")
+    frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
 
     assert [frame.seconds for frame in frames] == pytest.approx([2.8, 4.8, 5.8, 8.8, 9.0], abs=0.15)
 
@@ -59,7 +60,33 @@ def test_shows_the_last_state_of_a_recording_that_stores_only_changes(tmp_path):
     only_changes = "select='eq(n,0)+eq(n,60)'"
     subprocess.run(["ffmpeg", "-v", "error", "-i", steady, "-vf", only_changes, "-fps_mode", "vfr", recording], check=True)
 
-    frames = extract_recording_frames(recording, tmp_path / "frames")
+    frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
 
     assert [frame.seconds for frame in frames][-1] == pytest.approx(6, abs=0.15)
     assert len(frames) == 2
+
+
+def test_catches_a_message_that_fades_in_and_out(tmp_path):
+    recording = tmp_path / "recording.mp4"
+    screen = ["-f", "lavfi", "-i", "color=white:size=1280x720:rate=10:duration=9"]
+    message = ["-f", "lavfi", "-i", "color=red:size=340x60:rate=10:duration=9"]
+    fades = "[1]format=rgba,fade=in:st=3:d=0.5:alpha=1,fade=out:st=4.8:d=0.5:alpha=1[faded];[0][faded]overlay=900:40"
+    subprocess.run(["ffmpeg", "-v", "error", *screen, *message, "-filter_complex", fades, recording], check=True)
+
+    frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
+
+    assert [frame.seconds for frame in frames] == pytest.approx([2.8, 4.8, 5.8], abs=0.15)
+
+
+def test_keeps_times_right_when_the_window_changes_size(tmp_path):
+    for name, look in [("before", "color=red:size=640x360"), ("after", "color=blue:size=320x240")]:
+        source = ["-f", "lavfi", "-i", f"{look}:rate=10:duration=5"]
+        subprocess.run(["ffmpeg", "-v", "error", *source, "-c:v", "libvpx", tmp_path / f"{name}.webm"], check=True)
+    (tmp_path / "parts.txt").write_text("file before.webm\nfile after.webm\n")
+    recording = tmp_path / "recording.webm"
+    parts = ["-f", "concat", "-i", tmp_path / "parts.txt"]
+    subprocess.run(["ffmpeg", "-v", "error", *parts, "-c", "copy", recording], check=True)
+
+    frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
+
+    assert [frame.seconds for frame in frames] == pytest.approx([2.3, 7.3], abs=0.2)
