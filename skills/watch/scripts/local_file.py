@@ -12,7 +12,11 @@ class UnreadableFile(Exception):
 
 def open_file(name: str) -> Video:
     path = Path(os.path.expanduser(name)).resolve()
-    if not path.is_file():
+    try:
+        is_file = path.is_file()
+    except PermissionError as error:
+        raise UnreadableFile(f"No permission to read this file: {path}") from error
+    if not is_file:
         raise UnreadableFile(f"No such file: {path}")
     if not os.access(path, os.R_OK):
         raise UnreadableFile(f"No permission to read this file: {path}")

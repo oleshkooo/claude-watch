@@ -33,7 +33,7 @@ def format_slides(slides: list[Path]) -> str:
 
 
 def format_frames(frames: list[Frame]) -> str:
-    lines = [f"- [{format_time(frame.seconds)}] {frame.path}" for frame in frames]
+    lines = [f"- [{format_time(frame.seconds)}] {frame.path or 'brief change, no frame saved'}" for frame in frames]
     return "\n".join(["## Frames", "", *(lines or ["The file has no picture."])])
 
 

@@ -12,13 +12,14 @@ SCENE_CHANGE_SCORE = 0.3
 MAX_SECONDS_PER_FRAME = 3
 SECONDS_BEFORE_SCENE_END = 0.2
 MAX_FRAMES = 60
+MAX_BRIEF_FRAMES = 30
 MAX_FRAME_SIDE = 1024
 FRAME_TIME_REGEX = re.compile(r"\[Parsed_showinfo.*? pts_time:\s*([\d.]+)")
 
 
 @dataclass(frozen=True)
 class Frame:
-    path: Path
+    path: Path | None
     seconds: float
 
 
@@ -38,7 +39,9 @@ def extract_recording_frames(video: Path, duration: float, target_dir: Path) -> 
     last_number = find_frame_number(duration)
     numbers = [*scene_numbers, last_number]
     brief_numbers = find_brief_frames(video, numbers)
-    return save_frames(video, [*numbers, *brief_numbers], target_dir)
+    saved = save_frames(video, [*numbers, *brief_numbers[:MAX_BRIEF_FRAMES]], target_dir)
+    left_out = [Frame(None, number / FRAMES_PER_SECOND) for number in brief_numbers[MAX_BRIEF_FRAMES:]]
+    return sorted([*saved, *left_out], key=lambda frame: frame.seconds)
 
 
 def choose_scene_frames(video: Path, duration: float) -> list[int]:

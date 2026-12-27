@@ -43,3 +43,7 @@ def test_lists_the_slides_of_a_photo_post_in_order():
 
     assert "## Slides\n\n1. 01.jpg\n2. 02.jpg" in report
     assert "## Frames" not in report
+
+
+def test_names_the_time_of_a_brief_change_that_has_no_frame():
+    assert "- [00:04.0] brief change, no frame saved" in format_report(VIDEO, [Frame(None, 4.0)], None)

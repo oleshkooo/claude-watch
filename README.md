@@ -36,7 +36,7 @@ When there is speech, the report also lists each phrase with its start and end t
    A file from your disk skips this step.
 2. ffmpeg finds the scene changes and takes a frame at the end of each scene, when its on-screen text is complete, and at least one every 3 seconds.
    Then it drops the frames that look almost the same, and keeps at most 60.
-   For a file it also takes up to 30 frames of things that show only briefly, such as an error message that disappears after two seconds.
+   For a file it also takes up to 30 frames of things that show only briefly, such as an error message that disappears after two seconds, and lists the times of any more.
 3. [faster-whisper](https://github.com/SYSTRAN/faster-whisper) turns the speech into text with times, on your own machine.
 4. Claude reads the frames and the text, and answers.
 

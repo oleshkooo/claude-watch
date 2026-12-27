@@ -36,6 +36,8 @@ allowed-tools: Bash, Read
     ```
 
     `VIDEO` is the file from the user, `REPORT_FOLDER` is the folder of `report.md`, and `WIDTH:HEIGHT:X:Y` are in pixels of the original, whose longer side can be larger than the 1024 pixels of a frame.
+- "brief change, no frame saved" marks a moment when something showed for a short time, but the report had no room for its frame.
+  Look at such moments with the same command when the bug may be there.
 - A change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can fall between the frames.
   When the user speaks of something you do not see, look at more moments with the same command before you say it is not there.
 
@@ -59,6 +61,7 @@ allowed-tools: Bash, Read
   Look for captions in the frames of that time, and say that words are missing there; never say that nobody speaks.
 - "Sound tracks not transcribed" means that someone may speak in a track the script left out.
   Say so, and never say that nobody speaks.
+  The same holds for "The file has sound, but ffmpeg cannot read it".
 - Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.
 
@@ -67,7 +70,7 @@ allowed-tools: Bash, Read
 - A proxy refusal, such as `403` on `CONNECT` or "Host not in allowlist": name the refused host and tell the user to add it under Allowed domains in the environment's Network access.
   When the error names no host, the likely one is `*.tiktok.com` for a video or `*.tiktokcdn-us.com` for a photo post.
   Do not look for a way around it.
-- "No such file", "No permission to read this file" or "ffmpeg cannot read this file": check the path, then tell the user just that.
+- "No such file", "No permission to read this file", "This file has neither picture nor sound" or "ffmpeg cannot read this file": check the path, then tell the user just that.
 - `uv` or `ffmpeg` not found: tell the user to install it.
 - "TikTok shows this post only after login" or "This TikTok post or its account is private": tell the user just that.
   Do not retry, and do not ask for their password or cookies.

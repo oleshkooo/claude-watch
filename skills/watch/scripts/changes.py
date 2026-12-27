@@ -17,24 +17,23 @@ BRIGHTNESS_SIZE = CANVAS_SIDE * CANVAS_SIDE
 COLOR_SIZE = BRIGHTNESS_SIZE // 4
 CHANGED_BLOCK_DIFFERENCE = 12
 MIN_CHANGED_BLOCKS = 10
-MAX_BRIEF_FRAMES = 30
 MIN_BUSY_CHANGES = 6
 CHECKS_PER_CALM_CHANGE = 6
 
 
 def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:
+    calm_changes = drop_busy_blocks(find_block_changes(video))
+    missed_blocks_by_frame = count_missed_blocks(calm_changes, sorted(known_frames))
+    return sorted(missed_blocks_by_frame, key=missed_blocks_by_frame.get, reverse=True)
+
+
+def drop_busy_blocks(all_changes: Iterator[np.ndarray]) -> Iterator[np.ndarray]:
     change_starts = np.zeros(BLOCK_GRID, dtype=int)
     previous_changes = np.zeros(BLOCK_GRID, dtype=bool)
-    packed_changes = []
-    for changes in find_block_changes(video):
+    for check, changes in enumerate(all_changes):
         change_starts += changes & ~previous_changes
         previous_changes = changes
-        packed_changes.append(np.packbits(changes))
-
-    is_calm = change_starts <= max(MIN_BUSY_CHANGES, len(packed_changes) / CHECKS_PER_CALM_CHANGE)
-    calm_changes = (unpack_blocks(packed) & is_calm for packed in packed_changes)
-    missed_blocks_by_frame = count_missed_blocks(calm_changes, sorted(known_frames))
-    return sorted(missed_blocks_by_frame, key=missed_blocks_by_frame.get, reverse=True)[:MAX_BRIEF_FRAMES]
+        yield changes & (change_starts <= max(MIN_BUSY_CHANGES, check / CHECKS_PER_CALM_CHANGE))
 
 
 def find_block_changes(video: Path) -> Iterator[np.ndarray]:
@@ -74,10 +73,6 @@ def measure_block_differences(blocks: np.ndarray, reference: np.ndarray) -> np.n
 
 def replace_blocks(old: np.ndarray, new: np.ndarray, is_replaced: np.ndarray) -> np.ndarray:
     return np.where(is_replaced[:, None, :, None], new, old)
-
-
-def unpack_blocks(packed: np.ndarray) -> np.ndarray:
-    return np.unpackbits(packed).reshape(BLOCK_GRID).astype(bool)
 
 
 def count_missed_blocks(changes: Iterator[np.ndarray], known_frames: list[int]) -> dict[int, int]:

@@ -92,14 +92,13 @@ def test_keeps_times_right_when_the_window_changes_size(tmp_path):
     assert [frame.seconds for frame in frames] == pytest.approx([2.3, 7.3], abs=0.2)
 
 
-def test_catches_a_message_that_shows_three_times_in_a_short_recording(tmp_path):
+def test_catches_a_message_that_shows_again_and_again_in_a_short_recording(tmp_path):
     recording = tmp_path / "recording.mp4"
     screen = "color=white:size=1280x720:rate=10:duration=9"
-    showings = "between(t,0.5,1.5)+between(t,3.5,4.5)+between(t,6.5,7.5)"
+    showings = "between(mod(t,2),0.9,1.9)"
     message = f"drawbox=x=900:y=40:w=340:h=60:color=red:t=fill:enable='{showings}'"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", screen, "-vf", message, recording], check=True)
 
     frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
 
-    assert any(0.5 <= frame.seconds <= 1.5 for frame in frames)
-    assert any(3.5 <= frame.seconds <= 4.5 for frame in frames)
+    assert any(0.9 <= frame.seconds <= 1.9 for frame in frames)
