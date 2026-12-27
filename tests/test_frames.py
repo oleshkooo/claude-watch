@@ -45,7 +45,7 @@ def test_looks_at_the_end_of_a_scene_when_its_text_is_complete():
 def test_catches_a_message_between_two_frames_while_something_else_keeps_moving(tmp_path):
     still = given_recording_with_message(tmp_path / "still.mp4", start=3.5, end=4.9)
     recording = tmp_path / "recording.mp4"
-    moving_corner = ["-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=9"]
+    moving_corner = ["-f", "lavfi", "-i", "color=gray:size=160x120:rate=10:duration=9,noise=alls=100:allf=t"]
     in_corner = ["-filter_complex", "[0][1]overlay=x=0:y=600"]
     subprocess.run(["ffmpeg", "-v", "error", "-i", still, *moving_corner, *in_corner, recording], check=True)
 
@@ -90,3 +90,16 @@ def test_keeps_times_right_when_the_window_changes_size(tmp_path):
     frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
 
     assert [frame.seconds for frame in frames] == pytest.approx([2.3, 7.3], abs=0.2)
+
+
+def test_catches_a_message_that_shows_three_times_in_a_short_recording(tmp_path):
+    recording = tmp_path / "recording.mp4"
+    screen = "color=white:size=1280x720:rate=10:duration=9"
+    showings = "between(t,0.5,1.5)+between(t,3.5,4.5)+between(t,6.5,7.5)"
+    message = f"drawbox=x=900:y=40:w=340:h=60:color=red:t=fill:enable='{showings}'"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", screen, "-vf", message, recording], check=True)
+
+    frames = extract_recording_frames(recording, read_duration(recording), tmp_path / "frames")
+
+    assert any(0.5 <= frame.seconds <= 1.5 for frame in frames)
+    assert any(3.5 <= frame.seconds <= 4.5 for frame in frames)

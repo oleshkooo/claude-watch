@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 import transcript
-from transcript import SAMPLE_RATE, Span, decode_audio, transcribe
+from transcript import SAMPLE_RATE, Span, decode_audio, pick_tracks, transcribe
 
 
 class ScriptedModel:
@@ -24,8 +24,8 @@ def build_line(start, end, text, word_probabilities=(0.99,)):
 
 
 def given_recording(monkeypatch, seconds, speech, passes):
-    monkeypatch.setattr(transcript, "has_stream", lambda *_: True)
-    monkeypatch.setattr(transcript, "decode_audio", lambda _: np.zeros(seconds * SAMPLE_RATE))
+    monkeypatch.setattr(transcript, "pick_tracks", lambda _: [0])
+    monkeypatch.setattr(transcript, "decode_audio", lambda *_: np.zeros(seconds * SAMPLE_RATE))
     monkeypatch.setattr(transcript, "find_speech", lambda _: speech)
     monkeypatch.setattr(transcript, "WhisperModel", lambda *_, **__: ScriptedModel(passes))
 
@@ -98,7 +98,24 @@ def test_hears_every_track_at_the_time_it_plays(tmp_path):
     late_microphone = ["-itsoffset", "2", "-f", "lavfi", "-i", "sine=duration=1"]
     subprocess.run(["ffmpeg", "-v", "error", *system_sound, *late_microphone, "-map", "0", "-map", "1", recording], check=True)
 
-    audio = decode_audio(recording)
+    tracks = pick_tracks(recording)
+    audio = decode_audio(recording, tracks)
 
     heard_seconds = np.flatnonzero(np.abs(audio) > 0.01) / SAMPLE_RATE
     assert [heard_seconds[0], heard_seconds[-1]] == pytest.approx([2, 3], abs=0.1)
+
+
+def test_hears_only_the_first_of_several_translations(tmp_path):
+    film = tmp_path / "film.mkv"
+    voices = ["-f", "lavfi", "-i", "sine=duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
+    languages = ["-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=ukr"]
+    subprocess.run(["ffmpeg", "-v", "error", *voices, "-map", "0", "-map", "1", *languages, film], check=True)
+
+    assert pick_tracks(film) == [0]
+
+
+def test_counts_a_track_of_a_transport_stream_once(tmp_path):
+    recording = tmp_path / "recording.ts"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", recording], check=True)
+
+    assert pick_tracks(recording) == [0]

@@ -8,7 +8,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-from media import count_streams, has_stream
+from media import probe
 
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
@@ -16,6 +16,8 @@ MIN_PAUSE_MS = 300
 MIN_SPEECH_SECONDS = 1
 MAX_GAP_ROUNDS = 3
 UNSURE_WORD_PROBABILITY = 0.85
+UNREADABLE_CODECS = {"unknown", "none"}
+UNKNOWN_LANGUAGE = "und"
 
 
 @dataclass(frozen=True)
@@ -61,10 +63,11 @@ class Recognizer:
 
 
 def transcribe(video: Path, model_name: str, language: str | None) -> Transcript | None:
-    if not has_stream(video, "a"):
+    tracks = pick_tracks(video)
+    if not tracks:
         return None
 
-    audio = decode_audio(video)
+    audio = decode_audio(video, tracks)
     speech = find_speech(audio)
     if not speech:
         return Transcript(language=None, language_probability=None, segments=[], unrecognized=[])
@@ -117,11 +120,24 @@ def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
     return [part for part in clipped if part.end_seconds > part.start_seconds]
 
 
-def decode_audio(video: Path) -> np.ndarray:
-    track_count = count_streams(video, "a")
-    aligned = [f"[0:a:{track}]aresample=async=1:first_pts=0[track{track}]" for track in range(track_count)]
-    labels = "".join(f"[track{track}]" for track in range(track_count))
-    mix = ";".join([*aligned, f"{labels}amix=inputs={track_count}:normalize=0"])
+def pick_tracks(video: Path) -> list[int]:
+    query = ["-select_streams", "a", "-show_entries", "stream=index,codec_name:stream_tags=language"]
+    lines = [line.strip(",").split(",") for line in probe(video, *query).splitlines() if line]
+    details_by_stream = {stream: details for stream, *details in lines}
+    languages_by_track = {}
+    for track, (codec, *language) in enumerate(details_by_stream.values()):
+        if codec not in UNREADABLE_CODECS:
+            languages_by_track[track] = language[0] if language else UNKNOWN_LANGUAGE
+
+    tracks = list(languages_by_track)
+    has_translations = len(set(languages_by_track.values()) - {UNKNOWN_LANGUAGE}) > 1
+    return tracks[:1] if has_translations else tracks
+
+
+def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:
+    aligned = [f"[0:a:{track}]aresample=async=1:first_pts=0[track{track}]" for track in tracks]
+    labels = "".join(f"[track{track}]" for track in tracks)
+    mix = ";".join([*aligned, f"{labels}amix=inputs={len(tracks)}:normalize=0"])
     command = [
         "ffmpeg", "-v", "error",
         "-i", str(video),

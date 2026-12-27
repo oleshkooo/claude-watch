@@ -8,12 +8,7 @@ KEEP_ONE_FILTER_GRAPH = ["-reinit_filter", "0"]
 
 
 def has_stream(media: Path, stream_type: str) -> bool:
-    return count_streams(media, stream_type) > 0
-
-
-def count_streams(media: Path, stream_type: str) -> int:
-    indexes = probe(media, "-select_streams", stream_type, "-show_entries", "stream=index")
-    return len(indexes.splitlines())
+    return bool(probe(media, "-select_streams", stream_type, "-show_entries", "stream=index"))
 
 
 def read_duration(media: Path) -> float:
