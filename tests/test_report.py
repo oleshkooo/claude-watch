@@ -45,5 +45,15 @@ def test_lists_the_slides_of_a_photo_post_in_order():
     assert "## Frames" not in report
 
 
+def test_says_that_the_site_gave_no_sound_for_a_photo_post():
+    photo_post = replace(VIDEO, path=None, duration_seconds=None, slides=[Path("01.jpg")])
+
+    report = format_report(photo_post, [], None)
+
+    assert "1. 01.jpg" in report
+    assert "The site gave no sound for this post." in report
+    assert "Duration" not in report
+
+
 def test_names_the_time_of_a_brief_change_that_has_no_frame():
     assert "- [00:04.0] brief change, no frame saved" in format_report(VIDEO, [Frame(None, 4.0)], None)

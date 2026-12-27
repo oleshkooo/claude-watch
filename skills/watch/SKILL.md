@@ -63,6 +63,8 @@ allowed-tools: Bash, Read
 - "Sound tracks not transcribed" means that someone may speak in a track the script left out.
   Say so, and never say that nobody speaks.
   The same holds for "The file has sound, but ffmpeg cannot read it".
+- "The site gave no sound for this post" appears for some photo posts.
+  Tell what the slides and the description show, and say that you could not hear the sound; never say that the post has none.
 - Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.
 
