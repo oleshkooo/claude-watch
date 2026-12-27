@@ -31,7 +31,6 @@ def test_says_why_a_file_does_not_open(tmp_path):
 def test_tells_a_file_in_a_folder_with_a_dot_from_a_link_without_a_scheme(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "recordings.v2").mkdir()
-    (tmp_path / "recordings.v2/bug.mp4").touch()
 
-    assert not is_link("recordings.v2/bug.mp4")
+    assert not is_link("recordings.v2/mistyped.mp4")
     assert is_link("example.com/video/1")

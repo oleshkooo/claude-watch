@@ -103,6 +103,7 @@ cdn-lfs-eu-1.hf.co
 - Private posts, and posts that TikTok shows only after login, do not open; the script says which it is.
 - In a screen recording, a change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can be missed.
   A recording longer than a few minutes gets fewer frames per minute, so cut it to the part that matters.
+- When the recorded window changes size, the frames keep the size it had at the start, so later text can look squeezed.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.
 - The first run is slower, since it downloads the packages and the speech model.

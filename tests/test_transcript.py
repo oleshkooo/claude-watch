@@ -1,10 +1,12 @@
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 import transcript
-from transcript import SAMPLE_RATE, Span, transcribe
+from transcript import SAMPLE_RATE, Span, decode_audio, transcribe
 
 
 class ScriptedModel:
@@ -88,3 +90,15 @@ def test_marks_only_the_line_whose_words_are_doubtful(monkeypatch):
     given_recording(monkeypatch, 10, [Span(0, 10)], [only_pass])
 
     assert [line.is_unsure for line in transcribe(Path("video.mp4"), "any", None).segments] == [False, True]
+
+
+def test_hears_every_track_at_the_time_it_plays(tmp_path):
+    recording = tmp_path / "recording.mkv"
+    system_sound = ["-f", "lavfi", "-i", "anullsrc=duration=5"]
+    late_microphone = ["-itsoffset", "2", "-f", "lavfi", "-i", "sine=duration=1"]
+    subprocess.run(["ffmpeg", "-v", "error", *system_sound, *late_microphone, "-map", "0", "-map", "1", recording], check=True)
+
+    audio = decode_audio(recording)
+
+    heard_seconds = np.flatnonzero(np.abs(audio) > 0.01) / SAMPLE_RATE
+    assert [heard_seconds[0], heard_seconds[-1]] == pytest.approx([2, 3], abs=0.1)

@@ -34,7 +34,8 @@ def main() -> None:
         sys.exit(f"ERROR: {error}")
 
     extract = extract_frames if from_link else extract_recording_frames
-    frames = [] if video.slides else extract(video.path, read_duration(video.path), work_dir / "frames")
+    duration = read_duration(video.path) if from_link else video.duration_seconds
+    frames = [] if video.slides else extract(video.path, duration, work_dir / "frames")
     transcript = transcribe(video.path, arguments.model, arguments.language)
 
     report_path = work_dir / "report.md"
@@ -47,7 +48,8 @@ def is_link(source: str) -> bool:
     if LINK_REGEX.match(source):
         return True
 
-    return BARE_LINK_REGEX.match(source) is not None and not Path(source).is_file()
+    first_folder = Path(source.split("/")[0])
+    return BARE_LINK_REGEX.match(source) is not None and not first_folder.exists()
 
 
 def parse_arguments() -> argparse.Namespace:

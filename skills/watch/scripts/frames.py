@@ -89,7 +89,7 @@ def save_frames(video: Path, numbers: list[int], target_dir: Path) -> list[Frame
 def run_filter(video: Path, video_filter: str, output: list[str]) -> list[float]:
     source = [*KEEP_ONE_FILTER_GRAPH, "-i", str(video), "-map", "0:v:0"]
     command = ["ffmpeg", "-hide_banner", "-nostats", *source, "-vf", video_filter, *output]
-    result = subprocess.run(command, stderr=subprocess.PIPE, text=True)
+    result = subprocess.run(command, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg could not read the frames:\n{result.stderr}")
 

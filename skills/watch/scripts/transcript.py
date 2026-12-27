@@ -8,7 +8,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.transcribe import TranscriptionInfo
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-from media import has_stream
+from media import count_streams, has_stream
 
 DEFAULT_MODEL = "large-v3-turbo"
 SAMPLE_RATE = 16000
@@ -118,10 +118,14 @@ def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
 
 
 def decode_audio(video: Path) -> np.ndarray:
+    track_count = count_streams(video, "a")
+    aligned = [f"[0:a:{track}]aresample=async=1:first_pts=0[track{track}]" for track in range(track_count)]
+    labels = "".join(f"[track{track}]" for track in range(track_count))
+    mix = ";".join([*aligned, f"{labels}amix=inputs={track_count}:normalize=0"])
     command = [
         "ffmpeg", "-v", "error",
         "-i", str(video),
-        "-map", "0:a:0",
+        "-filter_complex", mix,
         "-ac", "1",
         "-ar", str(SAMPLE_RATE),
         "-f", "f32le",
