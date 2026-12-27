@@ -42,13 +42,21 @@ def format_transcript(transcript: Transcript | None) -> str:
         return "## Transcript\n\nThe file has no sound."
     if not transcript.is_sound_readable:
         return "## Transcript\n\nThe file has sound, but ffmpeg cannot read it."
+
+    lines = format_speech(transcript)
+    if transcript.skipped_track_count > 0:
+        lines = [f"Sound tracks not transcribed: {transcript.skipped_track_count}.", "", *lines]
+    return "\n".join(["## Transcript", "", *lines])
+
+
+def format_speech(transcript: Transcript) -> list[str]:
     if not transcript.segments and not transcript.unrecognized:
-        return "## Transcript\n\nNo speech found."
+        return ["No speech found."]
 
     language = f"Language: {transcript.language} ({transcript.language_probability:.0%})"
     parts = sorted([*transcript.segments, *transcript.unrecognized], key=lambda part: part.start_seconds)
     lines = [format_segment(part) if isinstance(part, Segment) else format_unrecognized(part) for part in parts]
-    return "\n".join(["## Transcript", "", language, "", *lines])
+    return [language, "", *lines]
 
 
 def format_segment(segment: Segment) -> str:

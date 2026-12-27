@@ -15,7 +15,7 @@ allowed-tools: Bash, Read
     Write a single quote inside a path as `'\''`.
 
     It prints the path of `report.md`.
-    For a video longer than 15 minutes, run it in the background and wait for it to finish.
+    For a video longer than 15 minutes, run it in the background with a limit of two hours, and wait for it to finish.
 
 2. Read the report: the author, the description, the list of frames and the transcript with times.
 3. Read every frame in the report, several in one turn.
@@ -57,6 +57,8 @@ allowed-tools: Bash, Read
   Do not rest an answer on it alone, and say it is unsure if you use it.
 - `(speech not recognized)` marks speech or singing that the script could not turn into text.
   Look for captions in the frames of that time, and say that words are missing there; never say that nobody speaks.
+- "Sound tracks not transcribed" means that someone may speak in a track the script left out.
+  Say so, and never say that nobody speaks.
 - Music can come out as invented words, marked or not.
   Do not quote a line that fits neither the frames nor the rest of the speech.
 

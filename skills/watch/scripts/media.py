@@ -19,7 +19,7 @@ def read_duration(media: Path) -> float:
 
 def measure_packet_span(media: Path) -> float:
     packets = probe(media, "-show_entries", "packet=pts_time,flags")
-    fields = [line.split(",") for line in packets.splitlines()]
+    fields = [line.split(",") for line in packets.splitlines() if line]
     times = [float(time) for time, flags, *_ in fields if time != "N/A" and "D" not in flags]
     return max(times, default=0) - min(times, default=0)
 

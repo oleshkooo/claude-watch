@@ -104,7 +104,7 @@ cdn-lfs-eu-1.hf.co
 - In a screen recording, a change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can be missed.
   A recording longer than a few minutes gets fewer frames per minute, so cut it to the part that matters.
 - When the recorded window changes size, the frames keep the size it had at the start, so later text can look squeezed.
-- When a file has sound tracks marked with a language, only the first one is transcribed.
+- When a file has sound tracks marked with a language, only the first one is transcribed, and the report says how many were left out.
   Tracks with no language set, such as a microphone and system sound, are heard together.
 - Speech recognition makes mistakes, most often in names and terms.
   It can also miss a phrase, above all one shorter than a second.

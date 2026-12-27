@@ -11,7 +11,7 @@ class UnreadableFile(Exception):
 
 
 def open_file(name: str) -> Video:
-    path = Path(name).expanduser().resolve()
+    path = Path(os.path.expanduser(name)).resolve()
     if not path.is_file():
         raise UnreadableFile(f"No such file: {path}")
     if not os.access(path, os.R_OK):

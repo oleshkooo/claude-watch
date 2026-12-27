@@ -27,6 +27,7 @@ def test_tells_silence_missing_sound_and_unrecognized_speech_apart():
 
     assert "No speech found." in format_report(VIDEO, [], silent)
     assert "ffmpeg cannot read it" in format_report(VIDEO, [], unreadable)
+    assert "not transcribed: 1.\n\nNo speech found." in format_report(VIDEO, [], replace(silent, skipped_track_count=1))
     assert "The file has no sound." in format_report(VIDEO, [], None)
     assert "No speech found." not in format_report(VIDEO, [], unrecognized)
 

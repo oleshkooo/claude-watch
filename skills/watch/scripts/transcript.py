@@ -1,5 +1,5 @@
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
 
@@ -41,6 +41,13 @@ class Transcript:
     segments: list[Segment]
     unrecognized: list[Span]
     is_sound_readable: bool = True
+    skipped_track_count: int = 0
+
+
+@dataclass(frozen=True)
+class Tracks:
+    chosen: list[int]
+    skipped_count: int
 
 
 class Recognizer:
@@ -69,14 +76,19 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
 
     unreadable = Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
     tracks = pick_tracks(video)
-    if not tracks:
+    if not tracks.chosen:
         return unreadable
 
     try:
-        audio = decode_audio(video, tracks)
+        audio = decode_audio(video, tracks.chosen)
     except subprocess.CalledProcessError:
         return unreadable
 
+    transcript = transcribe_audio(audio, model_name, language)
+    return replace(transcript, skipped_track_count=tracks.skipped_count)
+
+
+def transcribe_audio(audio: np.ndarray, model_name: str, language: str | None) -> Transcript:
     speech = find_speech(audio)
     if not speech:
         return Transcript(language=None, language_probability=None, segments=[], unrecognized=[])
@@ -129,7 +141,7 @@ def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
     return [part for part in clipped if part.end_seconds > part.start_seconds]
 
 
-def pick_tracks(video: Path) -> list[int]:
+def pick_tracks(video: Path) -> Tracks:
     query = ["-select_streams", "a", "-show_entries", "stream=index,codec_name:stream_tags=language"]
     lines = [line.strip(",").split(",") for line in probe(video, *query).splitlines() if line]
     details_by_stream = {stream: details for stream, *details in lines}
@@ -140,7 +152,8 @@ def pick_tracks(video: Path) -> list[int]:
 
     tracks = list(languages_by_track)
     may_be_translations = any(language != UNKNOWN_LANGUAGE for language in languages_by_track.values())
-    return tracks[:1] if may_be_translations else tracks
+    chosen = tracks[:1] if may_be_translations else tracks
+    return Tracks(chosen, skipped_count=len(details_by_stream) - len(chosen))
 
 
 def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:
