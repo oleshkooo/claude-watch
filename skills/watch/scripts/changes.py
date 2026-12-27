@@ -19,7 +19,7 @@ CHANGED_BLOCK_DIFFERENCE = 12
 MIN_CHANGED_BLOCKS = 10
 MAX_BRIEF_FRAMES = 30
 MIN_BUSY_CHANGES = 6
-CHECKS_PER_CALM_CHANGE = 10
+CHECKS_PER_CALM_CHANGE = 6
 
 
 def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:

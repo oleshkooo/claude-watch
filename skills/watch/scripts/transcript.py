@@ -16,7 +16,6 @@ MIN_PAUSE_MS = 300
 MIN_SPEECH_SECONDS = 1
 MAX_GAP_ROUNDS = 3
 UNSURE_WORD_PROBABILITY = 0.85
-UNREADABLE_CODECS = {"unknown", "none"}
 UNKNOWN_LANGUAGE = "und"
 
 
@@ -74,16 +73,11 @@ def transcribe(video: Path, model_name: str, language: str | None) -> Transcript
     if not has_stream(video, "a"):
         return None
 
-    unreadable = Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
     tracks = pick_tracks(video)
     if not tracks.chosen:
-        return unreadable
+        return Transcript(None, None, segments=[], unrecognized=[], is_sound_readable=False)
 
-    try:
-        audio = decode_audio(video, tracks.chosen)
-    except subprocess.CalledProcessError:
-        return unreadable
-
+    audio = decode_audio(video, tracks.chosen)
     transcript = transcribe_audio(audio, model_name, language)
     return replace(transcript, skipped_track_count=tracks.skipped_count)
 
@@ -142,22 +136,23 @@ def find_speech_inside(speech: list[Span], span: Span) -> list[Span]:
 
 
 def pick_tracks(video: Path) -> Tracks:
-    query = ["-select_streams", "a", "-show_entries", "stream=index,codec_name:stream_tags=language"]
+    query = ["-select_streams", "a", "-show_entries", "stream=index:stream_tags=language"]
     lines = [line.strip(",").split(",") for line in probe(video, *query).splitlines() if line]
-    details_by_stream = {stream: details for stream, *details in lines}
-    languages_by_track = {}
-    for track, (codec, *language) in enumerate(details_by_stream.values()):
-        if codec not in UNREADABLE_CODECS:
-            languages_by_track[track] = language[0] if language else UNKNOWN_LANGUAGE
+    language_by_track = {int(track): language[0] if language else UNKNOWN_LANGUAGE for track, *language in lines}
 
-    tracks = list(languages_by_track)
-    may_be_translations = any(language != UNKNOWN_LANGUAGE for language in languages_by_track.values())
-    chosen = tracks[:1] if may_be_translations else tracks
-    return Tracks(chosen, skipped_count=len(details_by_stream) - len(chosen))
+    readable = [track for track in sorted(language_by_track) if can_decode(video, track)]
+    may_be_translations = any(language_by_track[track] != UNKNOWN_LANGUAGE for track in readable)
+    chosen = readable[:1] if may_be_translations else readable
+    return Tracks(chosen, skipped_count=len(language_by_track) - len(chosen))
+
+
+def can_decode(video: Path, track: int) -> bool:
+    command = ["ffmpeg", "-v", "quiet", "-i", str(video), "-map", f"0:{track}", "-frames:a", "1", "-f", "null", "-"]
+    return subprocess.run(command).returncode == 0
 
 
 def decode_audio(video: Path, tracks: list[int]) -> np.ndarray:
-    aligned = [f"[0:a:{track}]aresample=async=1:first_pts=0[track{track}]" for track in tracks]
+    aligned = [f"[0:{track}]aresample=async=1:first_pts=0[track{track}]" for track in tracks]
     labels = "".join(f"[track{track}]" for track in tracks)
     mix = ";".join([*aligned, f"{labels}amix=inputs={len(tracks)}:normalize=0"])
     command = [

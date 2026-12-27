@@ -120,3 +120,13 @@ def test_counts_a_track_of_a_transport_stream_once(tmp_path):
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", recording], check=True)
 
     assert pick_tracks(recording) == Tracks([0], skipped_count=0)
+
+
+def test_leaves_out_a_track_that_does_not_decode(tmp_path):
+    recording = tmp_path / "recording.mkv"
+    sounds = ["-f", "lavfi", "-i", "sine=duration=1", "-f", "lavfi", "-i", "sine=duration=1"]
+    codecs = ["-c:a:0", "flac", "-c:a:1", "libvorbis"]
+    subprocess.run(["ffmpeg", "-v", "error", *sounds, "-map", "0", "-map", "1", *codecs, recording], check=True)
+    recording.write_bytes(recording.read_bytes().replace(b"A_VORBIS", b"A_XXXXXX"))
+
+    assert pick_tracks(recording) == Tracks([0], skipped_count=1)
