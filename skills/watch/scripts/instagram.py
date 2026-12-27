@@ -9,7 +9,7 @@ SEVERAL_ITEMS_MESSAGE = "This Instagram post holds several photos or videos; onl
 EMPTY_RESPONSE_SIGN = "empty media response"
 MESSAGES_BY_LOGIN_REASON = {
     "who follow this account": FOLLOWERS_ONLY_MESSAGE,
-    "rate-limit": TOO_MANY_REQUESTS_MESSAGE,
+    "exceeded the rate-limit": TOO_MANY_REQUESTS_MESSAGE,
 }
 
 

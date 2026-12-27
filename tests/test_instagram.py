@@ -41,3 +41,9 @@ def test_says_that_a_post_with_several_items_does_not_open(monkeypatch):
 def test_says_why_instagram_asks_for_login(reason, message):
     with pytest.raises(ExtractorError, match=message):
         InstagramPostIE().raise_login_required(reason)
+
+
+def test_leaves_posts_embedded_in_pages_to_the_original_extractor():
+    page = '<blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/abc/"></blockquote>'
+
+    assert list(InstagramPostIE._extract_embed_urls("https://example.com", page)) == []
