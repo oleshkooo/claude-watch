@@ -6,14 +6,14 @@ from math import ceil
 from pathlib import Path
 
 from changes import find_brief_frames
-from media import FIRST_SIZE_FILTER, FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, STEADY_FILTER, has_stream
+from media import FIRST_SIZE_FILTER, FIT_FILTER, FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, STEADY_FILTER, has_stream
 
 SCENE_CHANGE_SCORE = 0.3
 MAX_SECONDS_PER_FRAME = 3
 SECONDS_BEFORE_SCENE_END = 0.2
 MAX_FRAMES = 60
 MAX_BRIEF_FRAMES = 30
-MAX_FRAME_SIDE = 1024
+MAX_LISTED_BRIEF_CHANGES = 90
 FRAME_TIME_REGEX = re.compile(r"\[Parsed_showinfo.*? pts_time:\s*([\d.]+)")
 
 
@@ -40,7 +40,7 @@ def extract_recording_frames(video: Path, duration: float, target_dir: Path) -> 
     numbers = [*scene_numbers, last_number]
     brief_numbers = find_brief_frames(video, numbers)
     saved = save_frames(video, [*numbers, *brief_numbers[:MAX_BRIEF_FRAMES]], target_dir)
-    left_out = [Frame(None, number / FRAMES_PER_SECOND) for number in brief_numbers[MAX_BRIEF_FRAMES:]]
+    left_out = [Frame(None, number / FRAMES_PER_SECOND) for number in brief_numbers[MAX_BRIEF_FRAMES:MAX_LISTED_BRIEF_CHANGES]]
     return sorted([*saved, *left_out], key=lambda frame: frame.seconds)
 
 
@@ -81,9 +81,8 @@ def save_frames(video: Path, numbers: list[int], target_dir: Path) -> list[Frame
     target_dir.mkdir()
     chosen = "+".join(f"eq(n,{number})" for number in sorted(set(numbers)))
     until_last = f"tpad=stop=-1:stop_mode=clone,trim=end_frame={max(numbers) + 1}"
-    fit = f"scale='min({MAX_FRAME_SIDE},iw)':'min({MAX_FRAME_SIDE},ih)':force_original_aspect_ratio=decrease"
     output = ["-fps_mode", "vfr", "-q:v", "3", str(target_dir / "%04d.jpg")]
-    times = run_filter(video, f"{STEADY_FILTER},{until_last},select='{chosen}',{fit},mpdecimate,showinfo", output)
+    times = run_filter(video, f"{STEADY_FILTER},{until_last},select='{chosen}',{FIT_FILTER},mpdecimate,showinfo", output)
 
     paths = sorted(target_dir.glob("*.jpg"))
     return [Frame(path, seconds) for path, seconds in zip(paths, times, strict=True)]

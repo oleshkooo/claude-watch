@@ -4,6 +4,8 @@ from pathlib import Path
 FRAMES_PER_SECOND = 10
 FIRST_SIZE_FILTER = "scale=iw:ih"
 STEADY_FILTER = f"{FIRST_SIZE_FILTER},fps={FRAMES_PER_SECOND}:start_time=0"
+MAX_FRAME_SIDE = 1024
+FIT_FILTER = f"scale='min({MAX_FRAME_SIDE},iw)':'min({MAX_FRAME_SIDE},ih)':force_original_aspect_ratio=decrease"
 KEEP_ONE_FILTER_GRAPH = ["-reinit_filter", "0"]
 
 

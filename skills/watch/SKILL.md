@@ -37,6 +37,7 @@ allowed-tools: Bash, Read
 
     `VIDEO` is the file from the user, `REPORT_FOLDER` is the folder of `report.md`, and `WIDTH:HEIGHT:X:Y` are in pixels of the original, whose longer side can be larger than the 1024 pixels of a frame.
 - "brief change, no frame saved" marks a moment when something showed for a short time, but the report had no room for its frame.
+  The report lists at most 60 of these, so in a long recording some are missing.
   Look at such moments with the same command when the bug may be there.
 - A change that shows for less than about a second, a very small one, or one inside a part of the screen that keeps moving can fall between the frames.
   When the user speaks of something you do not see, look at more moments with the same command before you say it is not there.

@@ -1,39 +1,41 @@
 import subprocess
 from bisect import bisect_right
+from collections import deque
 from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
 
-from media import FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, STEADY_FILTER
+from media import FIT_FILTER, FRAMES_PER_SECOND, KEEP_ONE_FILTER_GRAPH, MAX_FRAME_SIDE, STEADY_FILTER
 
 FRAMES_PER_CHECK = 2
 MIN_STILL_FRAMES = round(0.6 * FRAMES_PER_SECOND)
-CANVAS_SIDE = 1024
 BLOCKS_PER_SIDE = 128
 BLOCK_GRID = (BLOCKS_PER_SIDE, BLOCKS_PER_SIDE)
 BLOCK_COUNT = BLOCKS_PER_SIDE * BLOCKS_PER_SIDE
-BRIGHTNESS_SIZE = CANVAS_SIDE * CANVAS_SIDE
+BRIGHTNESS_SIZE = MAX_FRAME_SIDE * MAX_FRAME_SIDE
 COLOR_SIZE = BRIGHTNESS_SIZE // 4
 CHANGED_BLOCK_DIFFERENCE = 12
 MIN_CHANGED_BLOCKS = 10
-MIN_BUSY_CHANGES = 6
-CHECKS_PER_CALM_CHANGE = 6
+MAX_CALM_CHANGES = 4
+BUSY_WINDOW_CHECKS = 30
 
 
 def find_brief_frames(video: Path, known_frames: list[int]) -> list[int]:
-    calm_changes = drop_busy_blocks(find_block_changes(video))
-    missed_blocks_by_frame = count_missed_blocks(calm_changes, sorted(known_frames))
+    all_changes = find_block_changes(video)
+    calm_changes = drop_busy_blocks(all_changes)
+    known_in_order = sorted(known_frames)
+    missed_blocks_by_frame = count_missed_blocks(calm_changes, known_in_order)
     return sorted(missed_blocks_by_frame, key=missed_blocks_by_frame.get, reverse=True)
 
 
 def drop_busy_blocks(all_changes: Iterator[np.ndarray]) -> Iterator[np.ndarray]:
-    change_starts = np.zeros(BLOCK_GRID, dtype=int)
+    recent_starts = deque(maxlen=BUSY_WINDOW_CHECKS)
     previous_changes = np.zeros(BLOCK_GRID, dtype=bool)
-    for check, changes in enumerate(all_changes):
-        change_starts += changes & ~previous_changes
+    for changes in all_changes:
+        recent_starts.append(changes & ~previous_changes)
         previous_changes = changes
-        yield changes & (change_starts <= max(MIN_BUSY_CHANGES, check / CHECKS_PER_CALM_CHANGE))
+        yield changes & (np.sum(recent_starts, axis=0) <= MAX_CALM_CHANGES)
 
 
 def find_block_changes(video: Path) -> Iterator[np.ndarray]:
@@ -49,7 +51,7 @@ def find_block_changes(video: Path) -> Iterator[np.ndarray]:
 
 
 def read_planes(video: Path) -> Iterator[list[np.ndarray]]:
-    fit = f"scale={CANVAS_SIDE}:{CANVAS_SIDE}:force_original_aspect_ratio=decrease,pad={CANVAS_SIDE}:{CANVAS_SIDE}"
+    fit = f"{FIT_FILTER},pad={MAX_FRAME_SIDE}:{MAX_FRAME_SIDE}"
     checks = f"{STEADY_FILTER},select='not(mod(n,{FRAMES_PER_CHECK}))',{fit},format=yuv420p"
     source = [*KEEP_ONE_FILTER_GRAPH, "-i", str(video), "-map", "0:v:0"]
     command = ["ffmpeg", "-v", "error", *source, "-vf", checks, "-fps_mode", "passthrough", "-f", "rawvideo", "-"]
