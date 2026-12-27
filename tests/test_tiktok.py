@@ -2,7 +2,7 @@ import pytest
 from yt_dlp.extractor.tiktok import TikTokIE
 from yt_dlp.utils import ExtractorError
 
-from tiktok import TikTokPostIE, find_slide_urls
+from tiktok import TikTokPostIE, find_slide_urls, pick_formats_with_own_sound
 
 
 def test_opens_photo_links_as_well_as_video_links():
@@ -15,6 +15,20 @@ def test_finds_slides_only_in_a_photo_post():
 
     assert find_slide_urls({"imagePost": {"images": [slide]}}) == ["https://example.com/1.jpeg"]
     assert find_slide_urls({"video": {}}) == []
+
+
+def test_never_joins_a_silent_video_with_the_music_of_the_post():
+    complete = {"format_id": "h264", "vcodec": "h264", "acodec": "aac"}
+    silent = {"format_id": "bytevc1", "vcodec": "h265", "acodec": "none"}
+    music = {"format_id": "audio", "vcodec": "none", "acodec": "aac"}
+
+    assert pick_formats_with_own_sound([silent, complete, music]) == [complete]
+
+
+def test_keeps_the_music_of_a_photo_post():
+    music = {"format_id": "audio", "vcodec": "none", "acodec": "aac"}
+
+    assert pick_formats_with_own_sound([music]) == [music]
 
 
 @pytest.mark.parametrize("status, reason", [
